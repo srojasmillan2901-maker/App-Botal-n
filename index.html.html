@@ -1,0 +1,3305 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090D16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>KAM Field Tracker Pro — Edición Minimalista</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            obsidian: {
+              950: '#090D16',
+              900: '#111827',
+              800: '#1A2234',
+              700: '#27324A',
+            },
+            amberbrand: {
+              400: '#FBBF24',
+              500: '#F59E0B',
+              600: '#D97706',
+              700: '#B45309',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- SheetJS (Exportación Excel .xlsx real en cliente) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .pb-safe { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+    .nav-safe { padding-bottom: env(safe-area-inset-bottom); }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-obsidian-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 antialiased">
+
+  <!-- MINIMALIST TOP BAR -->
+  <header class="sticky top-0 z-30 bg-slate-50/90 dark:bg-obsidian-950/90 backdrop-blur-xl px-4 py-3.5 border-b border-slate-200/70 dark:border-slate-800/80">
+    <div class="max-w-[540px] mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amberbrand-500 to-amberbrand-700 flex items-center justify-center shadow-lg shadow-amberbrand-600/20 text-white font-extrabold text-sm tracking-tight">
+          KAM
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight leading-none">KAM Field Tracker</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5 mt-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Modo Campo Offline
+          </p>
+        </div>
+      </div>
+
+      <button id="themeToggleBtn" aria-label="Cambiar tema" class="w-10 h-10 rounded-2xl bg-white dark:bg-obsidian-800 border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-center text-slate-600 dark:text-slate-300 active:scale-95 transition">
+        <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- FLOATING TOAST -->
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-3 w-[90%] max-w-[460px]">
+    <div class="bg-slate-900 dark:bg-obsidian-800 text-white border border-slate-700/80 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-semibold">
+      <span id="toastIcon" class="text-base">✅</span>
+      <span id="toastMessage">Listo</span>
+    </div>
+  </div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-[540px] w-full mx-auto px-4 pt-5 pb-safe">
+
+    <!-- ==================== TAB 1: CLIENTES (MINIMALISTA) ==================== -->
+    <section id="tab-clientes" class="tab-view space-y-5">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold tracking-tight">Mis Clientes</h2>
+          <p id="clientsCountSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">0 puntos de venta</p>
+        </div>
+        <button type="button" onclick="openClientFormModal(null)" class="py-3 px-4 rounded-2xl bg-amberbrand-600 hover:bg-amberbrand-500 text-white text-sm font-bold shadow-lg shadow-amberbrand-600/25 active:scale-95 transition">
+          + Agregar
+        </button>
+      </div>
+
+      <!-- Search & Clean Pills -->
+      <div class="space-y-3">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input type="text" id="clientSearchInput" placeholder="Buscar tienda, cadena o zona..." class="w-full rounded-2xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-800 pl-10 pr-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amberbrand-500" />
+        </div>
+
+        <div class="flex gap-2 overflow-x-auto no-scrollbar" id="clientFilterChips">
+          <button type="button" data-cfilter="ALL" class="cfilter-btn px-4 py-2 rounded-full text-xs font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shrink-0">Todos</button>
+          <button type="button" data-cfilter="BOTALON" class="cfilter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white dark:bg-obsidian-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 shrink-0">🏢 Botalón</button>
+          <button type="button" data-cfilter="TERCEROS" class="cfilter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white dark:bg-obsidian-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 shrink-0">🤝 Terceros</button>
+          <button type="button" data-cfilter="DISPLAY" class="cfilter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white dark:bg-obsidian-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 shrink-0">🗼 Exhibiciones</button>
+          <button type="button" data-cfilter="A" class="cfilter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white dark:bg-obsidian-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 shrink-0">Grupo A</button>
+          <button type="button" data-cfilter="B" class="cfilter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white dark:bg-obsidian-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 shrink-0">Grupo B</button>
+        </div>
+      </div>
+
+      <div id="clientsListContainer" class="space-y-3.5"></div>
+    </section>
+
+    <!-- ==================== TAB 2: AUDITORÍA EN 3 PASOS LIMPIOS ==================== -->
+    <section id="tab-auditoria" class="tab-view hidden space-y-5">
+      <div id="noClientsAuditWarning" class="hidden bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-800 p-6 rounded-3xl text-center space-y-3">
+        <span class="text-4xl block">📍</span>
+        <h3 class="text-base font-extrabold">Registra tu primer cliente</h3>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Agrega un punto de venta con su GPS y exhibiciones para comenzar tus auditorías en calle.</p>
+        <button type="button" onclick="switchTab('clientes'); openClientFormModal(null);" class="py-3 px-5 rounded-2xl bg-amberbrand-600 text-white text-sm font-bold">
+          + Nuevo Cliente
+        </button>
+      </div>
+
+      <form id="fullAuditForm" class="space-y-5">
+        <!-- PASO 1: PUNTO DE VENTA -->
+        <div class="bg-white dark:bg-obsidian-800 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-amberbrand-600 dark:text-amberbrand-400">Paso 1 • Punto de Venta</span>
+              <span id="draftSavedBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500">● Borrador activo</span>
+            </div>
+            <button type="button" onclick="resetFullAuditForm()" class="text-xs font-semibold text-slate-400 hover:text-slate-200">Limpiar</button>
+          </div>
+
+          <select id="auditStoreSelect" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3.5 py-3.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amberbrand-500"></select>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <input type="date" id="auditDateInput" required class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3.5 py-3 text-sm font-semibold" />
+            <select id="auditCountModeSelect" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3.5 py-3 text-sm font-semibold">
+              <option value="Exacto">Conteo Exacto</option>
+              <option value="Aproximado">Conteo Aprox.</option>
+            </select>
+          </div>
+
+          <!-- Active Displays Banner -->
+          <div id="auditClientDisplaysReminder" class="hidden bg-amberbrand-500/10 px-3.5 py-2.5 rounded-2xl text-xs font-semibold text-amberbrand-700 dark:text-amberbrand-300">
+            <span id="auditDisplaysText">🗼 Exhibiciones activas: --</span>
+          <!-- Own Product Codes Dropdown (Clean & Compact) -->
+          <div id="ownCodeSelectorBox" class="space-y-1.5">
+            <label class="block text-[11px] font-bold text-slate-400">Seleccionar SKU Propio</label>
+            <select id="officialCodeSelect" onchange="handleOfficialCodeSelectChange()" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3.5 py-3.5 text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-amberbrand-500"></select>
+            <p id="selectedOfficialCodeDesc" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 px-1"></p>
+          </div>
+
+          <!-- Competitor Dropdown (Clean & Compact) -->
+          <div id="compBrandSelectorBox" class="hidden space-y-2">
+            <label class="block text-[11px] font-bold text-slate-400">Seleccionar Marca y Presentación</label>
+            <select id="compBrandSkuSelect" onchange="handleCompSkuSelectChange()" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3.5 py-3.5 text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-rose-500"></select>
+            <div id="customCompWrapper" class="hidden grid grid-cols-2 gap-2 pt-1">
+              <input type="text" id="customCompNameInput" placeholder="Nombre de la marca..." class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-rose-500 px-3 py-2.5 text-xs font-bold" />
+              <select id="customCompGramsSelect" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-xs font-bold">
+                <option value="50">50g (60 uds/blt)</option>
+                <option value="100">100g (30 uds/blt)</option>
+                <option value="200" selected>200g (15 uds/blt)</option>
+                <option value="500">500g (10 uds/blt)</option>
+                <option value="1000">1kg (10 uds/blt)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Step 2A: Initial Depot Inventory FIRST, then Step 2B: Mobilized (Auto-deducts from Depot) -->
+          <div class="grid grid-cols-1 gap-2.5">
+            <div class="bg-slate-50 dark:bg-obsidian-900 p-3.5 rounded-2xl border border-slate-200/70 dark:border-slate-800 space-y-2.5">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <span id="depotStepperTitle" class="block text-xs font-extrabold">1. Inventario Inicial en Depósito</span>
+                  <span id="depotStepperSub" class="block text-[11px] text-slate-400">Lo que había al llegar</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="stepInput('skuDepInput', -1); updateLiveDepotRemainingHint();" class="w-11 h-11 rounded-2xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 text-lg font-extrabold active:scale-90">−</button>
+                  <input type="number" id="skuDepInput" value="0" min="0" oninput="updateLiveDepotRemainingHint()" class="w-14 bg-transparent text-center text-lg font-extrabold focus:outline-none" />
+                  <button type="button" onclick="stepInput('skuDepInput', 1); updateLiveDepotRemainingHint();" class="w-11 h-11 rounded-2xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 text-lg font-extrabold active:scale-90">+</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-end gap-1.5">
+                <button type="button" onclick="stepInput('skuDepInput', 5); updateLiveDepotRemainingHint();" class="px-3 py-1 rounded-xl bg-slate-200/70 dark:bg-obsidian-800 text-xs font-extrabold active:scale-95">+5</button>
+                <button type="button" onclick="stepInput('skuDepInput', 10); updateLiveDepotRemainingHint();" class="px-3 py-1 rounded-xl bg-slate-200/70 dark:bg-obsidian-800 text-xs font-extrabold active:scale-95">+10</button>
+                <button type="button" onclick="stepInput('skuDepInput', 20); updateLiveDepotRemainingHint();" class="px-3 py-1 rounded-xl bg-slate-200/70 dark:bg-obsidian-800 text-xs font-extrabold active:scale-95">+20</button>
+              </div>
+            </div>
+
+            <div id="skuMovedStepperBox" class="bg-sky-500/10 p-3.5 rounded-2xl border border-sky-500/25 space-y-2.5">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <span class="block text-xs font-extrabold text-sky-700 dark:text-sky-300">2. Bultos Movilizados (Tanda)</span>
+                  <span class="block text-[11px] text-slate-500 dark:text-slate-400">Se descuenta automático del depósito</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="stepInput('skuMovedInput', -1); updateLiveDepotRemainingHint();" class="w-11 h-11 rounded-2xl bg-white dark:bg-obsidian-800 border border-sky-500/30 text-lg font-extrabold text-sky-600 dark:text-sky-400 active:scale-90">−</button>
+                  <input type="number" id="skuMovedInput" value="0" min="0" oninput="updateLiveDepotRemainingHint()" class="w-14 bg-transparent text-center text-lg font-extrabold text-sky-600 dark:text-sky-400 focus:outline-none" />
+                  <button type="button" onclick="stepInput('skuMovedInput', 1); updateLiveDepotRemainingHint();" class="w-11 h-11 rounded-2xl bg-white dark:bg-obsidian-800 border border-sky-500/30 text-lg font-extrabold text-sky-600 dark:text-sky-400 active:scale-90">+</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span id="liveDepotRemainingHint" class="text-[11px] font-extrabold text-amberbrand-600 dark:text-amberbrand-400">Quedan en depósito: 0 blt</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="stepInput('skuMovedInput', 5); updateLiveDepotRemainingHint();" class="px-3 py-1 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-300 text-xs font-extrabold active:scale-95">+5</button>
+                  <button type="button" onclick="stepInput('skuMovedInput', 10); updateLiveDepotRemainingHint();" class="px-3 py-1 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-300 text-xs font-extrabold active:scale-95">+10</button>
+                  <button type="button" onclick="stepInput('skuMovedInput', 15); updateLiveDepotRemainingHint();" class="px-3 py-1 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-300 text-xs font-extrabold active:scale-95">+15</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Caras & Precio -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Caras en Anaquel (SKU)</label>
+              <input type="number" id="skuFacesInput" value="2" min="0" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3.5 py-3 text-sm font-bold text-center" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Precio Unidad ($)</label>
+              <input type="number" step="0.01" id="skuPriceInput" placeholder="0.00" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3.5 py-3 text-sm font-bold text-center" />
+            </div>
+          </div>
+
+          <!-- Collapsible Extra Fields (FIFO & Pedido Recibido) -->
+          <details class="group bg-slate-50 dark:bg-obsidian-900/70 rounded-2xl border border-slate-200/70 dark:border-slate-800 px-3.5 py-2.5">
+            <summary class="flex items-center justify-between cursor-pointer text-xs font-bold text-slate-500 dark:text-slate-400">
+              <span>⏳ Fecha vencimiento FIFO / Pedido recibido (Opcional)</span>
+              <span class="group-open:rotate-180 transition-transform">▾</span>
+            </summary>
+            <div class="grid grid-cols-2 gap-2.5 pt-3 pb-1">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">Pedido Recibido (Blt)</label>
+                <input type="number" id="skuRestockInput" value="0" min="0" class="w-full rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 px-2.5 py-2 text-xs font-bold text-center" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-amberbrand-500 mb-1">Vencimiento Próximo</label>
+                <input type="date" id="skuFifoDateInput" class="w-full rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 px-2.5 py-2 text-xs font-bold" />
+              </div>
+            </div>
+          </details>
+
+          <button type="button" id="addSkuActionBtn" onclick="addSkuLineToVisit()" class="w-full py-3.5 px-4 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-extrabold active:scale-[0.99] transition">
+            + Añadir / Sumar a la Lista
+          </button>
+
+          <!-- Added Items List (With 1-tap +1 / +5 batch buttons) -->
+          <div id="visitSkuItemsList" class="space-y-2"></div>
+
+          <!-- Total Shelf Faces & Auto "Otros" Calculator -->
+          <div class="bg-slate-50 dark:bg-obsidian-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <span class="block text-xs font-extrabold">Total Caras del Anaquel</span>
+                <span class="block text-[10px] text-slate-400">El resto se asigna a Otras Marcas</span>
+              </div>
+              <input type="number" id="visitTotalShelfFacesInput" min="0" placeholder="Auto" oninput="renderVisitSkuList(); saveAuditDraft();" class="w-20 rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 px-2.5 py-2 text-sm font-extrabold text-center focus:outline-none focus:ring-2 focus:ring-amberbrand-500" />
+            </div>
+
+            <!-- Proportional Stacked Bar -->
+            <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden flex">
+              <div id="shelfBarOwn" class="bg-amberbrand-500 h-full transition-all" style="width:0%"></div>
+              <div id="shelfBarDirect" class="bg-rose-500 h-full transition-all" style="width:0%"></div>
+              <div id="shelfBarOthers" class="bg-slate-400 dark:bg-slate-600 h-full transition-all" style="width:0%"></div>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] font-bold">
+              <span class="text-amberbrand-500">Nosotros: <strong id="shelfCountOwn">0</strong></span>
+              <span class="text-rose-500">Directos: <strong id="shelfCountDirect">0</strong></span>
+              <span class="text-slate-400">Otros: <strong id="shelfCountOthers">0</strong></span>
+            </div>
+          </div>
+
+          <!-- Clean Live Totals -->
+          <div class="grid grid-cols-4 gap-1.5 pt-1 text-center">
+            <div class="p-2 rounded-2xl bg-sky-500/10">
+              <span class="block text-[9px] font-bold text-sky-500">Movilizado</span>
+              <strong id="visitTotalMovedBlt" class="text-xs font-extrabold text-sky-500">0 blt</strong>
+            </div>
+            <div class="p-2 rounded-2xl bg-slate-50 dark:bg-obsidian-900">
+              <span class="block text-[9px] font-semibold text-slate-400">Depósito</span>
+              <strong id="visitTotalOwnKg" class="text-xs font-extrabold text-amberbrand-500">0.0 kg</strong>
+            </div>
+            <div class="p-2 rounded-2xl bg-slate-50 dark:bg-obsidian-900">
+              <span class="block text-[9px] font-semibold text-slate-400">Comp.</span>
+              <strong id="visitTotalCompKg" class="text-xs font-extrabold text-rose-500">0.0 kg</strong>
+            </div>
+            <div class="p-2 rounded-2xl bg-slate-50 dark:bg-obsidian-900">
+              <span class="block text-[9px] font-semibold text-slate-400">Share</span>
+              <strong id="visitLiveSharePct" class="text-xs font-extrabold text-emerald-500">0.0%</strong>
+            </div>
+          </div>
+
+          <p id="autoPriceDiffSummary" class="text-xs text-slate-500 dark:text-slate-400 text-center"></p>
+        </div>
+
+        <!-- PASO 3: CIERRE, WHATSAPP Y FOTOS -->
+        <div class="bg-white dark:bg-obsidian-800 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 space-y-4">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-amberbrand-600 dark:text-amberbrand-400 block">Paso 3 • Cierre & Reporte</span>
+
+          <!-- Risk Pills -->
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="selectAuditRisk('🟢 Bajo (Sano)')" class="risk-pill-btn py-2.5 rounded-2xl border border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-bold">🟢 Sano</button>
+            <button type="button" onclick="selectAuditRisk('🟡 Medio (Pedir)')" class="risk-pill-btn py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-500 text-xs font-bold">🟡 Pedir</button>
+            <button type="button" onclick="selectAuditRisk('🔴 Alto (Quiebre)')" class="risk-pill-btn py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-500 text-xs font-bold">🔴 Quiebre</button>
+          </div>
+
+          <!-- Logros -->
+          <div class="space-y-2">
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+              <button type="button" onclick="appendLogroChip('+Caras ganadas')" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 dark:bg-obsidian-900 shrink-0">+Caras</button>
+              <button type="button" onclick="appendLogroChip('Cabezal/Torre full')" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 dark:bg-obsidian-900 shrink-0">Cabezal full</button>
+              <button type="button" onclick="appendLogroChip('Depósito FIFO')" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 dark:bg-obsidian-900 shrink-0">FIFO</button>
+              <button type="button" onclick="appendLogroChip('Pedido impulsado')" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 dark:bg-obsidian-900 shrink-0">Pedido</button>
+            </div>
+            <input type="text" id="visitLogrosInput" oninput="updateWhatsAppPreview(); saveAuditDraft();" placeholder="Logros o notas de esta visita..." class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3.5 py-3 text-sm" />
+          </div>
+
+          <!-- Photos Antes / Después (Clean Cards) -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-2">
+              <div class="relative h-28 rounded-2xl bg-slate-100 dark:bg-obsidian-900 overflow-hidden flex items-center justify-center border border-dashed border-slate-300 dark:border-slate-700">
+                <img id="auditPreviewAntes" class="hidden w-full h-full object-cover" alt="Antes" />
+                <div id="auditPhAntes" class="text-center">
+                  <span class="text-xl block">📷</span>
+                  <span class="text-[11px] font-bold text-slate-400">Foto ANTES</span>
+                </div>
+                <button type="button" id="clearAntesPhotoBtn" onclick="clearAuditPhoto('ANTES')" class="hidden absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold">✕</button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <label class="py-2 rounded-xl bg-slate-100 dark:bg-obsidian-900 text-center text-xs font-bold cursor-pointer">
+                  📷 <input type="file" id="auditCameraAntesInput" accept="image/*" capture="environment" class="hidden" />
+                </label>
+                <label class="py-2 rounded-xl bg-slate-100 dark:bg-obsidian-900 text-center text-xs font-bold cursor-pointer">
+                  🖼️ <input type="file" id="auditGalleryAntesInput" accept="image/*" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="relative h-28 rounded-2xl bg-slate-100 dark:bg-obsidian-900 overflow-hidden flex items-center justify-center border border-dashed border-slate-300 dark:border-slate-700">
+                <img id="auditPreviewDespues" class="hidden w-full h-full object-cover" alt="Después" />
+                <div id="auditPhDespues" class="text-center">
+                  <span class="text-xl block">✨</span>
+                  <span class="text-[11px] font-bold text-slate-400">Foto DESPUÉS</span>
+                </div>
+                <button type="button" id="clearDespuesPhotoBtn" onclick="clearAuditPhoto('DESPUES')" class="hidden absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold">✕</button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <label class="py-2 rounded-xl bg-slate-100 dark:bg-obsidian-900 text-center text-xs font-bold cursor-pointer">
+                  📷 <input type="file" id="auditCameraDespuesInput" accept="image/*" capture="environment" class="hidden" />
+                </label>
+                <label class="py-2 rounded-xl bg-slate-100 dark:bg-obsidian-900 text-center text-xs font-bold cursor-pointer">
+                  🖼️ <input type="file" id="auditGalleryDespuesInput" accept="image/*" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- WhatsApp Copy Card -->
+          <div class="bg-emerald-500/10 border border-emerald-500/25 p-3.5 rounded-2xl space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">📲 Reporte WhatsApp Vendedor</span>
+              <button type="button" onclick="copyCurrentWhatsAppReport()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold active:scale-95 transition">
+                Copiar Texto
+              </button>
+            </div>
+            <details>
+              <summary class="text-[11px] font-semibold text-emerald-700/80 dark:text-emerald-300/80 cursor-pointer">Ver vista previa del mensaje ▾</summary>
+              <textarea id="whatsappPreviewBox" rows="6" readonly class="mt-2 w-full rounded-xl bg-white dark:bg-obsidian-900 p-2.5 text-[11px] font-mono leading-relaxed"></textarea>
+            </details>
+          </div>
+
+          <button type="submit" class="w-full py-4 px-5 rounded-2xl bg-amberbrand-600 hover:bg-amberbrand-500 text-white font-extrabold text-base shadow-lg shadow-amberbrand-600/25 active:scale-[0.99] transition">
+            Guardar Auditoría
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== TAB 3: RIVALIDAD & HISTÓRICO ==================== -->
+    <section id="tab-rivalidad" class="tab-view hidden space-y-5">
+      <div>
+        <h2 class="text-xl font-extrabold tracking-tight">Rivalidad & Ventas</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Compara desplazamientos entre visitas</p>
+      </div>
+
+      <div class="bg-white dark:bg-obsidian-800 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 space-y-3">
+        <select id="rivalryStoreSelect" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3.5 py-3 text-sm font-bold"></select>
+
+        <div id="rivalryDateSelectors" class="hidden grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Visita Anterior</label>
+            <select id="rivalryDate1Select" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-2.5 py-2.5 text-xs font-bold"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Visita Reciente</label>
+            <select id="rivalryDate2Select" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-2.5 py-2.5 text-xs font-bold"></select>
+          </div>
+        </div>
+      </div>
+
+      <div id="rivalryComparisonCard" class="bg-white dark:bg-obsidian-800 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800"></div>
+
+      <!-- Minimal Bar Chart -->
+      <div class="bg-white dark:bg-obsidian-800 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Inventario Histórico (Kg)</h3>
+          <div class="flex items-center gap-3 text-xs font-bold">
+            <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-amberbrand-500 inline-block"></i>Nosotros</span>
+            <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></i>Comp.</span>
+          </div>
+        </div>
+        <div id="rivalryBarChartBox" class="w-full h-36 bg-slate-50 dark:bg-obsidian-900 rounded-2xl p-3 flex items-end justify-around gap-2 overflow-x-auto"></div>
+      </div>
+
+      <div id="rivalryVisitsFeed" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 4: SUGERIDOS INTELIGENTES ==================== -->
+    <section id="tab-sugeridos" class="tab-view hidden space-y-5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-extrabold tracking-tight">Sugeridos IA</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pedidos recomendados y alertas KAM</p>
+        </div>
+        <button type="button" onclick="openSellInModal(document.getElementById('sugeridosStoreSelect').value)" class="py-2.5 px-3.5 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shrink-0">
+          🚚 + Pedido
+        </button>
+      </div>
+
+      <select id="sugeridosStoreSelect" class="w-full rounded-2xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-800 px-3.5 py-3.5 text-sm font-bold"></select>
+
+      <div id="smartInsightsContainer" class="space-y-2.5"></div>
+      <div id="suggestedOrderCard" class="bg-white dark:bg-obsidian-800 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 space-y-3.5"></div>
+      <div id="storeSellInHistoryCard" class="bg-white dark:bg-obsidian-800 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 5: EXPORTAR & RESUMEN ==================== -->
+    <section id="tab-exportar" class="tab-view hidden space-y-5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-extrabold tracking-tight">Resumen & Reportes</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Movilización, balance KAM y Excel</p>
+        </div>
+        <div class="flex bg-white dark:bg-obsidian-800 p-1 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs font-extrabold">
+          <button type="button" id="periodModeWeekBtn" onclick="setSummaryPeriodMode('WEEK')" class="px-3 py-1.5 rounded-xl bg-amberbrand-600 text-white transition">Semana</button>
+          <button type="button" id="periodModeMonthBtn" onclick="setSummaryPeriodMode('MONTH')" class="px-3 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 transition">Mes</button>
+        </div>
+      </div>
+
+      <!-- PERIOD OFFSET SELECTOR -->
+      <div class="flex items-center justify-between bg-white dark:bg-obsidian-800 px-4 py-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+        <span class="text-xs font-bold text-slate-400">Período analizado:</span>
+        <select id="weeklySummarySelect" onchange="renderWeeklySummaryCard()" class="bg-transparent text-xs font-extrabold text-amberbrand-600 dark:text-amberbrand-400 focus:outline-none">
+          <option value="0">Actual (En curso)</option>
+          <option value="1">Anterior (-1)</option>
+          <option value="2">Hace 2 períodos (-2)</option>
+          <option value="3">Hace 3 períodos (-3)</option>
+        </select>
+      </div>
+
+      <!-- WEEKLY / MONTHLY KAM SUMMARY & MOBILIZATION CARD -->
+      <div id="weeklySummaryCard" class="bg-white dark:bg-obsidian-800 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 space-y-4"></div>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-white dark:bg-obsidian-800 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 text-center">
+          <strong id="expClientsKpi" class="text-2xl font-extrabold text-amberbrand-500 block">0</strong>
+          <span class="text-xs font-semibold text-slate-400">Clientes</span>
+        </div>
+        <div class="bg-white dark:bg-obsidian-800 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 text-center">
+          <strong id="expVisitsKpi" class="text-2xl font-extrabold text-emerald-500 block">0</strong>
+          <span class="text-xs font-semibold text-slate-400">Visitas Tot.</span>
+        </div>
+        <div class="bg-white dark:bg-obsidian-800 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 text-center">
+          <strong id="expFifoKpi" class="text-2xl font-extrabold text-rose-500 block">0</strong>
+          <span class="text-xs font-semibold text-slate-400">FIFO</span>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-obsidian-800 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800 space-y-4">
+        <div>
+          <h3 class="text-base font-extrabold">Descargar Excel Ejecutivo</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+            Genera un archivo .xlsx con 6 pestañas listas para presentar: Resumen KAM, Cartera GPS, Contactos, Inventarios, Pedidos Sell-In y Sugeridos.
+          </p>
+        </div>
+
+        <button type="button" onclick="exportSixSheetExcel()" class="w-full py-4 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25 active:scale-[0.99] transition">
+          📥 Descargar Excel (.xlsx)
+        </button>
+      </div>
+
+      <div class="bg-white dark:bg-obsidian-800 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">⏳ Alertas FIFO Próximas a Vencer</h3>
+        <div id="exportFifoAlertsList" class="space-y-2"></div>
+      </div>
+
+      <div class="bg-white dark:bg-obsidian-800 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 space-y-3">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Respaldo Completo con Fotos (.json)</h3>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="exportFullJsonBackup()" class="py-3 px-3 rounded-2xl bg-slate-100 dark:bg-obsidian-900 text-xs font-bold">
+            📤 Guardar Copia
+          </button>
+          <label class="py-3 px-3 rounded-2xl bg-slate-100 dark:bg-obsidian-900 text-xs font-bold text-center cursor-pointer">
+            📥 Restaurar Copia
+            <input type="file" id="importJsonFileInput" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: CREAR / EDITAR CLIENTE (CON ACORDEONES LIMPIOS) ==================== -->
+  <div id="clientFormModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-obsidian-800 w-full max-w-[520px] rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-700 p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="clientModalHeading" class="text-base font-extrabold">Nuevo Cliente</h3>
+        <button type="button" onclick="closeClientFormModal()" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-obsidian-900 text-sm font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3.5 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1">Nombre del Local / Sucursal *</label>
+          <input type="text" id="cliNameInput" placeholder="Ej. El Gran Kalimán 1" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3.5 py-3 font-bold" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1.5">Origen de Cartera</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="portfolioBotalonBtn" onclick="selectClientPortfolio('Botalón')" class="py-2.5 px-3 rounded-2xl border border-amberbrand-500 bg-amberbrand-500/15 text-amberbrand-600 dark:text-amberbrand-400 text-xs font-extrabold transition">
+              🏢 Cartera Botalón
+            </button>
+            <button type="button" id="portfolioTercerosBtn" onclick="selectClientPortfolio('Terceros')" class="py-2.5 px-3 rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-500 text-xs font-bold transition">
+              🤝 Cliente de Terceros
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1">Cadena</label>
+            <select id="cliChainSelect" onchange="handleChainSelectChange()" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3 py-3 text-xs font-bold">
+              <option value="Independiente">Independiente</option>
+              <option value="__NEW__">+ Nueva cadena...</option>
+            </select>
+            <input type="text" id="cliNewChainInput" placeholder="Nombre cadena..." class="hidden mt-2 w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-amberbrand-500 px-3 py-2.5 text-xs font-bold" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1">Tipo Negocio</label>
+            <select id="cliTypeSelect" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3 py-3 text-xs font-bold">
+              <option value="Retail / Supermercado">Retail / Supermercado</option>
+              <option value="Cash & Carry / Mayorista">Cash & Carry / Mayorista</option>
+              <option value="Bodegón / Abasto Grande">Bodegón / Abasto</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1">Zona / Sector</label>
+            <input type="text" id="cliZoneInput" placeholder="Ej. Porlamar" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3 py-3 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1">Nivel ABC</label>
+            <select id="cliSegmentSelect" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3 py-3 text-xs font-bold">
+              <option value="A - Crítico">A - Crítico</option>
+              <option value="A - Control Remoto">A - Remoto</option>
+              <option value="B - Estratégico">B - Estratégico</option>
+              <option value="C - Mantenimiento">C - Mantenimiento</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Acordeón 1: GPS y Fachada -->
+        <details open class="group bg-slate-50 dark:bg-obsidian-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-3">
+          <summary class="flex items-center justify-between cursor-pointer text-xs font-extrabold">
+            <span>📍 Ubicación GPS y Foto Fachada</span>
+            <span class="group-open:rotate-180 transition-transform">▾</span>
+          </summary>
+
+          <div class="pt-2 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="grid grid-cols-2 gap-1.5 flex-1">
+                <input type="text" id="cliLatInput" placeholder="Latitud" class="w-full rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 px-2.5 py-2 text-xs font-mono" />
+                <input type="text" id="cliLngInput" placeholder="Longitud" class="w-full rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 px-2.5 py-2 text-xs font-mono" />
+              </div>
+              <button type="button" id="captureGpsBtn" onclick="captureCurrentGPS()" class="py-2 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0">
+                🛰️ GPS
+              </button>
+            </div>
+            <a id="cliMapsPreviewLink" href="#" target="_blank" rel="noopener" class="hidden inline-block text-xs font-bold text-emerald-500 underline">
+              🗺️ Ver en Google Maps ↗
+            </a>
+
+            <div class="relative h-28 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-obsidian-800 overflow-hidden flex items-center justify-center">
+              <img id="cliFacadePreview" class="hidden w-full h-full object-cover" alt="Fachada" />
+              <div id="cliFacadePh" class="text-center">
+                <span class="text-2xl block">🏪</span>
+                <span class="text-xs text-slate-400">Foto de fachada</span>
+              </div>
+              <button type="button" id="clearFacadePhotoBtn" onclick="clearClientFacadePhoto()" class="hidden absolute top-2 right-2 w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold">✕</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="py-2.5 rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 text-center text-xs font-bold cursor-pointer">
+                📷 Cámara <input type="file" id="cliFacadeCameraInput" accept="image/*" capture="environment" class="hidden" />
+              </label>
+              <label class="py-2.5 rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 text-center text-xs font-bold cursor-pointer">
+                🖼️ Galería <input type="file" id="cliFacadeGalleryInput" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </details>
+
+        <!-- Acordeón 2: Exhibiciones Extra -->
+        <details class="group bg-slate-50 dark:bg-obsidian-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-3">
+          <summary class="flex items-center justify-between cursor-pointer text-xs font-extrabold">
+            <span>🗼 Exhibiciones Adicionales (Cabezal / Torre)</span>
+            <span class="group-open:rotate-180 transition-transform">▾</span>
+          </summary>
+
+          <div class="pt-2 space-y-2.5">
+            <select id="newDispTypeSelect" class="w-full rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-xs font-bold">
+              <option value="Cabezal">Cabezal</option>
+              <option value="Torre Rompetráfico">Torre Rompetráfico</option>
+              <option value="Isla / Paleta">Isla / Paleta</option>
+              <option value="Exhibidor de Caja">Exhibidor de Caja</option>
+              <option value="Otro">Otro</option>
+            </select>
+
+            <div id="newDispPreviewBox" class="hidden relative h-24 rounded-xl overflow-hidden bg-slate-900">
+              <img id="newDispPreviewImg" class="w-full h-full object-cover" alt="Exhibición" />
+              <button type="button" onclick="clearNewDisplayPhoto()" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold">✕</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <label class="py-2 rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 text-center text-xs font-bold cursor-pointer">
+                📷 Cámara <input type="file" id="newDispCameraInput" accept="image/*" capture="environment" class="hidden" />
+              </label>
+              <label class="py-2 rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 text-center text-xs font-bold cursor-pointer">
+                🖼️ Galería <input type="file" id="newDispGalleryInput" accept="image/*" class="hidden" />
+              </label>
+            </div>
+
+            <input type="text" id="newDispNoteInput" placeholder="Ubicación en tienda..." class="w-full rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs" />
+            <button type="button" onclick="addDisplayToClientModal()" class="w-full py-2.5 rounded-xl bg-amberbrand-500/20 text-amberbrand-700 dark:text-amberbrand-300 text-xs font-extrabold">
+              + Añadir Exhibición
+            </button>
+            <div id="clientModalDisplaysList" class="space-y-1.5"></div>
+          </div>
+        </details>
+
+        <!-- Acordeón 3: Contactos WhatsApp -->
+        <details class="group bg-slate-50 dark:bg-obsidian-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-3">
+          <summary class="flex items-center justify-between cursor-pointer text-xs font-extrabold">
+            <span>📞 Contactos Clave & WhatsApp</span>
+            <span class="group-open:rotate-180 transition-transform">▾</span>
+          </summary>
+
+          <div class="pt-2 space-y-2.5">
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="newContactNameInput" placeholder="Nombre *" class="w-full rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-xs font-bold" />
+              <input type="tel" id="newContactPhoneInput" placeholder="0414-1234567 *" class="w-full rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-xs font-bold" />
+            </div>
+
+            <div class="flex flex-wrap gap-1.5" id="contactRoleChips">
+              <button type="button" onclick="selectContactRoleChip('Pasillero')" class="crole-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white">Pasillero</button>
+              <button type="button" onclick="selectContactRoleChip('Jefe de Piso')" class="crole-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-obsidian-800 text-slate-500">Jefe de Piso</button>
+              <button type="button" onclick="selectContactRoleChip('Comprador')" class="crole-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-obsidian-800 text-slate-500">Comprador</button>
+              <button type="button" onclick="selectContactRoleChip('Almacenista')" class="crole-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-obsidian-800 text-slate-500">Almacenista</button>
+              <button type="button" onclick="selectContactRoleChip('Supervisor / Vendedor')" class="crole-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-obsidian-800 text-slate-500">Supervisor</button>
+              <button type="button" onclick="selectContactRoleChip('OTRO')" class="crole-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-obsidian-800 text-slate-500">+ Otro</button>
+            </div>
+            <input type="text" id="customContactRoleInput" placeholder="Etiqueta personalizada..." class="hidden w-full rounded-xl bg-white dark:bg-obsidian-800 border border-emerald-500 px-3 py-2 text-xs font-bold" />
+            <input type="text" id="newContactNoteInput" placeholder="Nota opcional..." class="w-full rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs" />
+
+            <button type="button" onclick="addContactToClientModal()" class="w-full py-2.5 rounded-xl bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">
+              + Añadir Contacto
+            </button>
+            <div id="clientModalContactsList" class="space-y-1.5"></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="flex gap-2.5 pt-2">
+        <button type="button" id="deleteClientModalBtn" onclick="deleteEditingClient()" class="hidden py-3.5 px-4 rounded-2xl bg-rose-500/15 text-rose-500 text-sm font-bold">
+          🗑️
+        </button>
+        <button type="button" onclick="saveClientFromModal()" class="flex-1 py-3.5 px-5 rounded-2xl bg-amberbrand-600 text-white text-sm font-extrabold shadow-lg">
+          Guardar Cliente
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DIRECTORIO RÁPIDO DE CONTACTOS -->
+  <div id="quickContactsModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-obsidian-800 w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-700 p-5 space-y-3.5 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="qcModalTitle" class="text-base font-extrabold">Contactos</h3>
+          <p id="qcModalSubtitle" class="text-xs text-slate-400">Chat directo en WhatsApp</p>
+        </div>
+        <button type="button" onclick="document.getElementById('quickContactsModal').classList.add('hidden')" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-obsidian-900 text-sm font-bold">✕</button>
+      </div>
+      <div id="qcModalList" class="space-y-2.5"></div>
+      <button type="button" id="qcEditClientBtn" class="w-full py-3 rounded-2xl bg-slate-100 dark:bg-obsidian-900 text-xs font-extrabold text-amberbrand-600 dark:text-amberbrand-400">
+        + Gestionar Contactos
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: PEDIDO ENTREGADO SELL-IN -->
+  <div id="sellInModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-obsidian-800 w-full max-w-[500px] rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-700 p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold">🚚 Pedido Entregado (Sell-In)</h3>
+          <p class="text-xs text-slate-400">Facturación compartida por el asesor</p>
+        </div>
+        <button type="button" onclick="document.getElementById('sellInModal').classList.add('hidden')" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-obsidian-900 text-sm font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <select id="sellInClientSelect" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3.5 py-3 text-xs font-bold"></select>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <input type="date" id="sellInDateInput" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-xs font-bold" />
+          <select id="sellInStatusSelect" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-xs font-bold">
+            <option value="Entregado en tienda">✅ Entregado</option>
+            <option value="Pedido cargado / En tránsito">⏳ En tránsito</option>
+          </select>
+        </div>
+
+        <div class="bg-slate-50 dark:bg-obsidian-900 p-3.5 rounded-2xl space-y-3">
+          <select id="sellInCodeSelect" onchange="state.sellInSelectedCode = this.value" class="w-full rounded-2xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 px-3.5 py-3 text-xs font-extrabold"></select>
+          <div class="flex items-center gap-2">
+            <input type="number" id="sellInBultosInput" value="5" min="1" class="w-24 rounded-2xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-sm font-extrabold text-center" />
+            <button type="button" onclick="addLineToSellInModal()" class="flex-1 py-2.5 px-4 rounded-2xl bg-sky-600 text-white font-extrabold text-xs">
+              + Añadir Bultos
+            </button>
+          </div>
+          <div id="sellInLinesList" class="space-y-1.5"></div>
+          <div class="text-right text-xs font-extrabold text-sky-500">
+            Total: <span id="sellInTotalKilosLabel">0.0 kg</span>
+          </div>
+        </div>
+
+        <input type="text" id="sellInNoteInput" placeholder="Nota o número de factura..." class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3.5 py-3 text-xs" />
+
+        <button type="button" onclick="saveSellInDelivery()" class="w-full py-3.5 px-4 rounded-2xl bg-sky-600 text-white text-sm font-extrabold">
+          Guardar Pedido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LIGHTBOX ANTES VS DESPUÉS -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-obsidian-800 w-full max-w-[500px] rounded-3xl p-4 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h4 id="lbTitle" class="text-sm font-extrabold">Antes vs. Después</h4>
+          <p id="lbSubtitle" class="text-xs text-slate-400">Fecha</p>
+        </div>
+        <button type="button" onclick="document.getElementById('lightboxModal').classList.add('hidden')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-obsidian-900 text-xs font-bold">Cerrar</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[72vh] overflow-y-auto">
+        <div class="space-y-1">
+          <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-slate-700 text-white inline-block">ANTES</span>
+          <img id="lbAntesImg" class="w-full h-52 object-cover rounded-2xl bg-obsidian-900" alt="Antes" />
+        </div>
+        <div class="space-y-1">
+          <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-emerald-600 text-white inline-block">DESPUÉS</span>
+          <img id="lbDespuesImg" class="w-full h-52 object-cover rounded-2xl bg-obsidian-900" alt="Después" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLEAN 5-TAB BOTTOM NAVIGATION -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-50/95 dark:bg-obsidian-950/95 backdrop-blur-xl border-t border-slate-200/70 dark:border-slate-800/80 nav-safe">
+    <div class="max-w-[540px] mx-auto grid grid-cols-5 h-16">
+      <button data-tab="clientes" class="nav-btn flex flex-col items-center justify-center gap-1 text-amberbrand-600 dark:text-amberbrand-400 font-bold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-[10px]">Clientes</span>
+      </button>
+
+      <button data-tab="auditoria" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition relative">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span class="text-[10px]">Auditoría</span>
+        <span id="navDraftBadge" class="hidden absolute top-2 right-3 w-2 h-2 bg-emerald-500 rounded-full"></span>
+      </button>
+
+      <button data-tab="rivalidad" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+        </svg>
+        <span class="text-[10px]">Rivalidad</span>
+      </button>
+
+      <button data-tab="sugeridos" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+        </svg>
+        <span class="text-[10px]">Sugeridos</span>
+      </button>
+
+      <button data-tab="exportar" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition relative">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        <span class="text-[10px]">Exportar</span>
+        <span id="navFifoBadge" class="hidden absolute top-2 right-3 px-1.5 bg-amberbrand-500 text-slate-950 text-[9px] font-extrabold rounded-full">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // 1. OFFICIAL PRODUCT CODES & COMPETITOR CATALOG
+    // =========================================================================
+    const OFFICIAL_PRODUCTS = [
+      { code: "A50",   brand: "Arauca",         grams: 50,   gramLabel: "50g",  factor: 60 },
+      { code: "A100",  brand: "Arauca",         grams: 100,  gramLabel: "100g", factor: 30 },
+      { code: "A200",  brand: "Arauca",         grams: 200,  gramLabel: "200g", factor: 15 },
+      { code: "F100",  brand: "Flor de Arauca", grams: 100,  gramLabel: "100g", factor: 30 },
+      { code: "F200",  brand: "Flor de Arauca", grams: 200,  gramLabel: "200g", factor: 15 },
+      { code: "F500",  brand: "Flor de Arauca", grams: 500,  gramLabel: "500g", factor: 10 },
+      { code: "S200",  brand: "San Salvador",   grams: 200,  gramLabel: "200g", factor: 15 },
+      { code: "S500",  brand: "San Salvador",   grams: 500,  gramLabel: "500g", factor: 10 },
+      { code: "Grano", brand: "San Salvador",   grams: 1000, gramLabel: "1kg",  factor: 10 }
+    ];
+
+    const COMP_GRAM_FACTORS = { 50: 60, 100: 30, 200: 15, 500: 10, 1000: 10 };
+
+    const COMPETITOR_CATALOG = [
+      { id: "Amanecer",        name: "Amanecer",         isDirect: true,  grams: [100, 200, 500, 1000] },
+      { id: "Della Nonna",     name: "Della Nonna",      isDirect: true,  grams: [100, 200, 500, 1000] },
+      { id: "Favorito",        name: "Favorito",         isDirect: true,  grams: [50, 100, 200] },
+      { id: "Buen Café",       name: "Buen Café",        isDirect: false, grams: [50, 100, 200, 500] },
+      { id: "Café Anzoátegui", name: "Café Anzoátegui",  isDirect: false, grams: [100, 200, 500] },
+      { id: "San Domingo",     name: "San Domingo",      isDirect: false, grams: [100, 200, 500] },
+      { id: "La Protectora",   name: "La Protectora",    isDirect: false, grams: [100, 200, 500] },
+      { id: "OTRA",            name: "Otra Marca",       isDirect: false, grams: [50, 100, 200, 500, 1000] }
+    ];
+
+    const STORAGE_KEYS = {
+      CLIENTS: "kam_pro_v5_clients",
+      VISITS: "kam_pro_v5_visits",
+      SELLIN: "kam_pro_v5_sellin",
+      DRAFT: "kam_pro_v6_audit_draft",
+      THEME: "kam_pro_v5_theme"
+    };
+
+    // =========================================================================
+    // 2. INDEXEDDB PHOTO VAULT
+    // =========================================================================
+    const DB_NAME = "KAM_PhotoVault_v5";
+    const DB_STORE = "photos";
+    let idbInstance = null;
+
+    function initIndexedDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) { resolve(null); return; }
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+        };
+        req.onsuccess = (e) => { idbInstance = e.target.result; resolve(idbInstance); };
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function savePhotoToDB(photoId, dataUrl) {
+      return new Promise((resolve) => {
+        if (!idbInstance || !photoId || !dataUrl) { resolve(false); return; }
+        const tx = idbInstance.transaction(DB_STORE, "readwrite");
+        tx.objectStore(DB_STORE).put(dataUrl, photoId);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    }
+
+    function deletePhotoFromDB(photoId) {
+      return new Promise((resolve) => {
+        if (!idbInstance || !photoId) { resolve(false); return; }
+        const tx = idbInstance.transaction(DB_STORE, "readwrite");
+        tx.objectStore(DB_STORE).delete(photoId);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    }
+
+    function getAllPhotosFromDB() {
+      return new Promise((resolve) => {
+        if (!idbInstance) { resolve({}); return; }
+        const tx = idbInstance.transaction(DB_STORE, "readonly");
+        const store = tx.objectStore(DB_STORE);
+        const result = {};
+        const req = store.openCursor();
+        req.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (cursor) { result[cursor.key] = cursor.value; cursor.continue(); }
+          else resolve(result);
+        };
+        req.onerror = () => resolve({});
+      });
+    }
+
+    function compressPhoto(file, maxW = 860, quality = 0.72) {
+      return new Promise((resolve) => {
+        if (!file) { resolve(null); return; }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            let w = img.width, h = img.height;
+            if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+            canvas.width = w; canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = () => resolve(null);
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // 3. APP STATE & HELPERS
+    // =========================================================================
+    let state = {
+      activeTab: "clientes",
+      clientFilter: "ALL",
+      clientSearch: "",
+      clients: [],
+      visits: [],
+      sellInDeliveries: [],
+      photoCache: {},
+      editingClientId: null,
+      cliPortfolio: "Botalón",
+      cliTempFacadeDataUrl: null,
+      cliModalDisplays: [],
+      newDispTempDataUrl: null,
+      cliModalContacts: [],
+      selectedContactRole: "Pasillero",
+      skuMode: "PROPIO",
+      selectedOfficialCode: "F200",
+      selectedCompBrand: "Amanecer",
+      currentVisitItems: [],
+      currentVisitRisk: "🟢 Bajo (Sano)",
+      auditTempAntesDataUrl: null,
+      auditTempDespuesDataUrl: null,
+      sellInSelectedCode: "F200",
+      sellInTempItems: [],
+      summaryPeriodMode: "WEEK"
+    };
+
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function showToast(msg, icon = "✅") {
+      const toast = document.getElementById("toastContainer");
+      document.getElementById("toastMessage").textContent = msg;
+      document.getElementById("toastIcon").textContent = icon;
+      toast.classList.remove("opacity-0", "-translate-y-3");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "-translate-y-3");
+        toast.classList.remove("opacity-100", "translate-y-0");
+      }, 2400);
+    }
+
+    function copyTextSafe(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function formatWhatsAppUrl(rawPhone, prefillText = "") {
+      let digits = (rawPhone || "").replace(/\D/g, "");
+      if (digits.startsWith("0")) digits = "58" + digits.slice(1);
+      else if (digits.length === 10 && digits.startsWith("4")) digits = "58" + digits;
+      return `https://wa.me/${digits}${prefillText ? `?text=${encodeURIComponent(prefillText)}` : ""}`;
+    }
+
+    function loadState() {
+      try {
+        state.clients = JSON.parse(localStorage.getItem(STORAGE_KEYS.CLIENTS) || "[]");
+        state.visits = JSON.parse(localStorage.getItem(STORAGE_KEYS.VISITS) || "[]");
+        state.sellInDeliveries = JSON.parse(localStorage.getItem(STORAGE_KEYS.SELLIN) || "[]");
+      } catch (e) {
+        state.clients = []; state.visits = []; state.sellInDeliveries = [];
+      }
+    }
+
+    function saveClients() { localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify(state.clients)); }
+    function saveVisits() { localStorage.setItem(STORAGE_KEYS.VISITS, JSON.stringify(state.visits)); }
+    function saveSellIn() { localStorage.setItem(STORAGE_KEYS.SELLIN, JSON.stringify(state.sellInDeliveries)); }
+
+    // =========================================================================
+    // LIVE DRAFT PERSISTENCE (SO NOTHING IS LOST BETWEEN WAREHOUSE TRIPS)
+    // =========================================================================
+    function updateDraftIndicators() {
+      const hasDraft = state.currentVisitItems.length > 0;
+      const badge1 = document.getElementById("draftSavedBadge");
+      const badge2 = document.getElementById("navDraftBadge");
+      if (badge1) badge1.classList.toggle("hidden", !hasDraft);
+      if (badge2) badge2.classList.toggle("hidden", !hasDraft);
+    }
+
+    function saveAuditDraft() {
+      try {
+        const draft = {
+          clientId: document.getElementById("auditStoreSelect")?.value || "",
+          date: document.getElementById("auditDateInput")?.value || getTodayISO(),
+          countMode: document.getElementById("auditCountModeSelect")?.value || "Exacto",
+          items: state.currentVisitItems,
+          totalShelfFaces: document.getElementById("visitTotalShelfFacesInput")?.value || "",
+          risk: state.currentVisitRisk,
+          logros: document.getElementById("visitLogrosInput")?.value || ""
+        };
+        if (draft.items.length === 0 && !draft.logros) {
+          localStorage.removeItem(STORAGE_KEYS.DRAFT);
+        } else {
+          localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+        }
+        updateDraftIndicators();
+      } catch (e) {}
+    }
+
+    function clearAuditDraft() {
+      localStorage.removeItem(STORAGE_KEYS.DRAFT);
+      updateDraftIndicators();
+    }
+
+    function loadAuditDraft() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.DRAFT);
+        if (!raw) return;
+        const draft = JSON.parse(raw);
+        if (Array.isArray(draft.items)) state.currentVisitItems = draft.items;
+        if (draft.risk) state.currentVisitRisk = draft.risk;
+        window._pendingAuditDraft = draft;
+        updateDraftIndicators();
+      } catch (e) {}
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(STORAGE_KEYS.THEME);
+      if (saved === "light") document.documentElement.classList.remove("dark");
+      else document.documentElement.classList.add("dark");
+      document.getElementById("themeToggleBtn").addEventListener("click", () => {
+        const isDark = document.documentElement.classList.toggle("dark");
+        localStorage.setItem(STORAGE_KEYS.THEME, isDark ? "dark" : "light");
+      });
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION
+    // =========================================================================
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll(".tab-view").forEach(el => el.classList.add("hidden"));
+      document.getElementById(`tab-${tabId}`).classList.remove("hidden");
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.classList.toggle("text-amberbrand-600", active);
+        btn.classList.toggle("dark:text-amberbrand-400", active);
+        btn.classList.toggle("font-bold", active);
+        btn.classList.toggle("text-slate-400", !active);
+        btn.classList.toggle("font-medium", !active);
+      });
+
+      if (tabId === "clientes") renderClientsList();
+      if (tabId === "auditoria") prepareAuditTab();
+      if (tabId === "rivalidad") prepareRivalryTab();
+      if (tabId === "sugeridos") prepareSugeridosTab();
+      if (tabId === "exportar") renderExportTab();
+    }
+
+    // =========================================================================
+    // 5. CLIENTS CRUD, GPS, DISPLAYS & CONTACTS
+    // =========================================================================
+    function renderClientsList() {
+      const container = document.getElementById("clientsListContainer");
+      const subtitle = document.getElementById("clientsCountSubtitle");
+      const q = (state.clientSearch || "").toLowerCase().trim();
+
+      subtitle.textContent = `${state.clients.length} ${state.clients.length === 1 ? "punto de venta" : "puntos de venta"}`;
+
+      const filtered = state.clients.filter(c => {
+        const portfolio = c.portfolio || "Botalón";
+        if (state.clientFilter === "BOTALON" && portfolio !== "Botalón") return false;
+        if (state.clientFilter === "TERCEROS" && portfolio !== "Terceros") return false;
+        if (state.clientFilter === "DISPLAY" && (!c.displays || c.displays.length === 0)) return false;
+        if (state.clientFilter === "A" && !c.segment.startsWith("A")) return false;
+        if (state.clientFilter === "B" && !c.segment.startsWith("B")) return false;
+        if (q) {
+          const hay = `${c.name} ${c.chain} ${c.zone} ${c.type} ${portfolio}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white dark:bg-obsidian-800 border border-dashed border-slate-300 dark:border-slate-700 rounded-3xl p-8 text-center space-y-3">
+            <span class="text-4xl block">🏪</span>
+            <h3 class="text-base font-extrabold">${state.clients.length === 0 ? "Tu cartera está vacía" : "Sin coincidencias"}</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto leading-relaxed">
+              ${state.clients.length === 0 ? "Agrega tus clientes reales con ubicación GPS, foto de fachada, exhibiciones y contactos." : "Prueba con otro filtro o búsqueda."}
+            </p>
+            ${state.clients.length === 0 ? `<button type="button" onclick="openClientFormModal(null)" class="py-3 px-5 rounded-2xl bg-amberbrand-600 text-white text-xs font-extrabold">+ Agregar Primer Cliente</button>` : ""}
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(c => {
+        const facadeUrl = c.facadePhotoId ? state.photoCache[c.facadePhotoId] : null;
+        const mapsUrl = (c.lat && c.lng) ? `https://www.google.com/maps?q=${encodeURIComponent(c.lat + "," + c.lng)}` : null;
+        const disps = c.displays || [];
+        const contactsCount = (c.contacts || []).length;
+        const portfolio = c.portfolio || "Botalón";
+        const isBotalon = portfolio === "Botalón";
+
+        return `
+          <article class="bg-white dark:bg-obsidian-800 rounded-3xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-sm">
+            ${facadeUrl ? `
+              <div class="relative h-32 w-full bg-slate-900">
+                <img src="${facadeUrl}" alt="${c.name}" class="w-full h-full object-cover" />
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent"></div>
+                <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                  <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full ${isBotalon ? "bg-amberbrand-500 text-slate-950" : "bg-sky-500 text-white"}">
+                    ${isBotalon ? "🏢 Botalón" : "🤝 Terceros"}
+                  </span>
+                  <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-slate-950/80 text-white backdrop-blur-md">
+                    ${c.segment}
+                  </span>
+                </div>
+                ${disps.length > 0 ? `<span class="absolute top-3 right-3 text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-amberbrand-500 text-slate-950">🗼 ${disps.length}</span>` : ""}
+              </div>
+            ` : ""}
+
+            <div class="p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs font-bold text-amberbrand-600 dark:text-amberbrand-400">${c.chain}</span>
+                    ${!facadeUrl ? `
+                      <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isBotalon ? "bg-amberbrand-500/15 text-amberbrand-600 dark:text-amberbrand-400" : "bg-sky-500/15 text-sky-600 dark:text-sky-400"}">
+                        ${isBotalon ? "🏢 Botalón" : "🤝 Terceros"}
+                      </span>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-obsidian-900 text-slate-500">${c.segment}</span>
+                    ` : ""}
+                  </div>
+                  <h3 class="text-base font-extrabold leading-snug mt-0.5">${c.name}</h3>
+                  <p class="text-xs text-slate-400 mt-0.5">${c.type}${c.zone ? " • " + c.zone : ""}</p>
+                </div>
+
+                <button type="button" onclick="openClientFormModal('${c.id}')" class="p-2.5 rounded-2xl bg-slate-100 dark:bg-obsidian-900 text-xs font-bold text-slate-500 hover:text-amberbrand-500">
+                  Editar
+                </button>
+              </div>
+
+              ${disps.length > 0 ? `
+                <div class="flex flex-wrap gap-1.5">
+                  ${disps.map(d => `<span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amberbrand-500/10 text-amberbrand-700 dark:text-amberbrand-300">🗼 ${d.type}</span>`).join("")}
+                </div>
+              ` : ""}
+
+              <div class="flex items-center gap-2 pt-1">
+                <button type="button" onclick="startAuditForClient('${c.id}')" class="flex-1 py-3 px-3 rounded-2xl bg-amberbrand-600 hover:bg-amberbrand-500 text-white text-xs font-extrabold transition">
+                  Auditar PDV
+                </button>
+                <button type="button" onclick="openQuickContactsModal('${c.id}')" class="py-3 px-3.5 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-extrabold">
+                  📞 ${contactsCount}
+                </button>
+                ${mapsUrl ? `<a href="${mapsUrl}" target="_blank" rel="noopener" class="py-3 px-3.5 rounded-2xl bg-slate-100 dark:bg-obsidian-900 text-xs font-extrabold">🗺️</a>` : ""}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function refreshChainDropdown(selectedChain) {
+      const sel = document.getElementById("cliChainSelect");
+      const chains = new Set(["Independiente"]);
+      state.clients.forEach(c => { if (c.chain) chains.add(c.chain); });
+      if (selectedChain) chains.add(selectedChain);
+
+      sel.innerHTML = Array.from(chains).map(ch => `<option value="${ch}">${ch}</option>`).join("") +
+        `<option value="__NEW__">+ Nueva cadena...</option>`;
+      sel.value = selectedChain || "Independiente";
+      document.getElementById("cliNewChainInput").classList.add("hidden");
+    }
+
+    window.handleChainSelectChange = function () {
+      const sel = document.getElementById("cliChainSelect");
+      const inp = document.getElementById("cliNewChainInput");
+      if (sel.value === "__NEW__") { inp.classList.remove("hidden"); inp.focus(); }
+      else inp.classList.add("hidden");
+    };
+
+    window.selectClientPortfolio = function (val) {
+      state.cliPortfolio = val;
+      const isBot = val === "Botalón";
+      document.getElementById("portfolioBotalonBtn").className = isBot
+        ? "py-2.5 px-3 rounded-2xl border border-amberbrand-500 bg-amberbrand-500/15 text-amberbrand-600 dark:text-amberbrand-400 text-xs font-extrabold transition"
+        : "py-2.5 px-3 rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-500 text-xs font-bold transition";
+      document.getElementById("portfolioTercerosBtn").className = !isBot
+        ? "py-2.5 px-3 rounded-2xl border border-sky-500 bg-sky-500/15 text-sky-600 dark:text-sky-400 text-xs font-extrabold transition"
+        : "py-2.5 px-3 rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-500 text-xs font-bold transition";
+    };
+
+    function setClientFacadePreview(dataUrl) {
+      state.cliTempFacadeDataUrl = dataUrl;
+      const img = document.getElementById("cliFacadePreview");
+      const ph = document.getElementById("cliFacadePh");
+      const clr = document.getElementById("clearFacadePhotoBtn");
+      if (dataUrl) { img.src = dataUrl; img.classList.remove("hidden"); ph.classList.add("hidden"); clr.classList.remove("hidden"); }
+      else { img.src = ""; img.classList.add("hidden"); ph.classList.remove("hidden"); clr.classList.add("hidden"); }
+    }
+    window.clearClientFacadePhoto = () => setClientFacadePreview(null);
+
+    function setNewDisplayPreview(dataUrl) {
+      state.newDispTempDataUrl = dataUrl;
+      const box = document.getElementById("newDispPreviewBox");
+      const img = document.getElementById("newDispPreviewImg");
+      if (dataUrl) { img.src = dataUrl; box.classList.remove("hidden"); }
+      else { img.src = ""; box.classList.add("hidden"); }
+    }
+    window.clearNewDisplayPhoto = () => setNewDisplayPreview(null);
+
+    function setAuditPhotoPreview(side, dataUrl) {
+      if (side === "ANTES") {
+        state.auditTempAntesDataUrl = dataUrl;
+        const img = document.getElementById("auditPreviewAntes");
+        const ph = document.getElementById("auditPhAntes");
+        const clr = document.getElementById("clearAntesPhotoBtn");
+        if (dataUrl) { img.src = dataUrl; img.classList.remove("hidden"); ph.classList.add("hidden"); clr.classList.remove("hidden"); }
+        else { img.src = ""; img.classList.add("hidden"); ph.classList.remove("hidden"); clr.classList.add("hidden"); }
+      } else {
+        state.auditTempDespuesDataUrl = dataUrl;
+        const img = document.getElementById("auditPreviewDespues");
+        const ph = document.getElementById("auditPhDespues");
+        const clr = document.getElementById("clearDespuesPhotoBtn");
+        if (dataUrl) { img.src = dataUrl; img.classList.remove("hidden"); ph.classList.add("hidden"); clr.classList.remove("hidden"); }
+        else { img.src = ""; img.classList.add("hidden"); ph.classList.remove("hidden"); clr.classList.add("hidden"); }
+      }
+    }
+    window.clearAuditPhoto = (side) => setAuditPhotoPreview(side, null);
+
+    window.openClientFormModal = function (clientId) {
+      state.editingClientId = clientId || null;
+      const client = clientId ? state.clients.find(c => c.id === clientId) : null;
+
+      document.getElementById("clientModalHeading").textContent = client ? "Editar Cliente" : "Nuevo Cliente";
+      document.getElementById("deleteClientModalBtn").classList.toggle("hidden", !client);
+      document.getElementById("cliNameInput").value = client ? client.name : "";
+      selectClientPortfolio(client ? (client.portfolio || "Botalón") : "Botalón");
+      refreshChainDropdown(client ? client.chain : "Independiente");
+      document.getElementById("cliTypeSelect").value = client ? client.type : "Retail / Supermercado";
+      document.getElementById("cliZoneInput").value = client ? (client.zone || "") : "";
+      document.getElementById("cliSegmentSelect").value = client ? client.segment : "A - Crítico";
+      document.getElementById("cliLatInput").value = client ? (client.lat || "") : "";
+      document.getElementById("cliLngInput").value = client ? (client.lng || "") : "";
+      updateMapsPreviewLink();
+
+      const existingFacade = (client && client.facadePhotoId) ? state.photoCache[client.facadePhotoId] : null;
+      setClientFacadePreview(existingFacade);
+
+      state.cliModalDisplays = client && Array.isArray(client.displays)
+        ? client.displays.map(d => ({ ...d, tempDataUrl: d.photoId ? state.photoCache[d.photoId] : null }))
+        : [];
+      setNewDisplayPreview(null);
+      document.getElementById("newDispNoteInput").value = "";
+      renderClientModalDisplays();
+
+      state.cliModalContacts = client && Array.isArray(client.contacts)
+        ? client.contacts.map(ct => ({ ...ct }))
+        : [];
+      document.getElementById("newContactNameInput").value = "";
+      document.getElementById("newContactPhoneInput").value = "";
+      document.getElementById("newContactNoteInput").value = "";
+      selectContactRoleChip("Pasillero");
+      renderClientModalContacts();
+
+      document.getElementById("clientFormModal").classList.remove("hidden");
+    };
+
+    window.closeClientFormModal = function () {
+      document.getElementById("clientFormModal").classList.add("hidden");
+    };
+
+    window.captureCurrentGPS = function () {
+      if (!navigator.geolocation) { showToast("GPS no disponible", "⚠️"); return; }
+      const btn = document.getElementById("captureGpsBtn");
+      btn.textContent = "...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          document.getElementById("cliLatInput").value = pos.coords.latitude.toFixed(6);
+          document.getElementById("cliLngInput").value = pos.coords.longitude.toFixed(6);
+          btn.textContent = "🛰️ GPS";
+          updateMapsPreviewLink();
+          showToast("Ubicación capturada", "📍");
+        },
+        () => { btn.textContent = "🛰️ GPS"; showToast("Activa el GPS del teléfono", "⚠️"); },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    };
+
+    function updateMapsPreviewLink() {
+      const lat = document.getElementById("cliLatInput").value.trim();
+      const lng = document.getElementById("cliLngInput").value.trim();
+      const link = document.getElementById("cliMapsPreviewLink");
+      if (lat && lng) {
+        link.href = `https://www.google.com/maps?q=${encodeURIComponent(lat + "," + lng)}`;
+        link.classList.remove("hidden");
+      } else {
+        link.classList.add("hidden");
+      }
+    }
+
+    window.addDisplayToClientModal = function () {
+      const type = document.getElementById("newDispTypeSelect").value;
+      const note = document.getElementById("newDispNoteInput").value.trim();
+      state.cliModalDisplays.push({
+        id: "disp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        type,
+        note: note || "Sala principal",
+        photoId: null,
+        tempDataUrl: state.newDispTempDataUrl
+      });
+      document.getElementById("newDispNoteInput").value = "";
+      setNewDisplayPreview(null);
+      renderClientModalDisplays();
+    };
+
+    window.removeDisplayFromClientModal = function (idx) {
+      state.cliModalDisplays.splice(idx, 1);
+      renderClientModalDisplays();
+    };
+
+    function renderClientModalDisplays() {
+      const list = document.getElementById("clientModalDisplaysList");
+      if (state.cliModalDisplays.length === 0) { list.innerHTML = ""; return; }
+      list.innerHTML = state.cliModalDisplays.map((d, idx) => `
+        <div class="flex items-center justify-between gap-2 bg-white dark:bg-obsidian-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            ${d.tempDataUrl ? `<img src="${d.tempDataUrl}" class="w-8 h-8 rounded-lg object-cover shrink-0" />` : `<span>🗼</span>`}
+            <div class="truncate">
+              <strong class="block truncate">${d.type}</strong>
+              <span class="text-[11px] text-slate-400 truncate block">${d.note}</span>
+            </div>
+          </div>
+          <button type="button" onclick="removeDisplayFromClientModal(${idx})" class="text-rose-500 font-bold px-2">✕</button>
+        </div>
+      `).join("");
+    }
+
+    window.selectContactRoleChip = function (role) {
+      state.selectedContactRole = role;
+      document.querySelectorAll(".crole-chip").forEach(btn => {
+        const isSel = btn.textContent.trim() === role || (role === "OTRO" && btn.textContent.includes("Otro"));
+        btn.className = isSel
+          ? "crole-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white"
+          : "crole-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-obsidian-800 text-slate-500";
+      });
+      const customInp = document.getElementById("customContactRoleInput");
+      if (role === "OTRO") { customInp.classList.remove("hidden"); customInp.focus(); }
+      else customInp.classList.add("hidden");
+    };
+
+    window.addContactToClientModal = function () {
+      const name = document.getElementById("newContactNameInput").value.trim();
+      const phone = document.getElementById("newContactPhoneInput").value.trim();
+      const note = document.getElementById("newContactNoteInput").value.trim();
+      let role = state.selectedContactRole;
+      if (role === "OTRO") role = document.getElementById("customContactRoleInput").value.trim() || "Contacto";
+      if (!name || !phone) { showToast("Ingresa nombre y teléfono", "⚠️"); return; }
+
+      state.cliModalContacts.push({
+        id: "ct_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        name, phone, role, note
+      });
+      document.getElementById("newContactNameInput").value = "";
+      document.getElementById("newContactPhoneInput").value = "";
+      document.getElementById("newContactNoteInput").value = "";
+      renderClientModalContacts();
+    };
+
+    window.removeContactFromClientModal = function (idx) {
+      state.cliModalContacts.splice(idx, 1);
+      renderClientModalContacts();
+    };
+
+    function renderClientModalContacts() {
+      const list = document.getElementById("clientModalContactsList");
+      if (state.cliModalContacts.length === 0) { list.innerHTML = ""; return; }
+      list.innerHTML = state.cliModalContacts.map((ct, idx) => `
+        <div class="flex items-center justify-between gap-2 bg-white dark:bg-obsidian-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
+          <div class="min-w-0">
+            <strong class="block truncate">${ct.name} • <span class="text-emerald-500">${ct.role}</span></strong>
+            <span class="text-[11px] text-slate-400">${ct.phone}</span>
+          </div>
+          <button type="button" onclick="removeContactFromClientModal(${idx})" class="text-rose-500 font-bold px-2">✕</button>
+        </div>
+      `).join("");
+    }
+
+    window.saveClientFromModal = async function () {
+      const name = document.getElementById("cliNameInput").value.trim();
+      if (!name) { showToast("Escribe el nombre del local", "⚠️"); return; }
+
+      let chain = document.getElementById("cliChainSelect").value;
+      if (chain === "__NEW__") chain = document.getElementById("cliNewChainInput").value.trim() || "Independiente";
+
+      const type = document.getElementById("cliTypeSelect").value;
+      const zone = document.getElementById("cliZoneInput").value.trim();
+      const segment = document.getElementById("cliSegmentSelect").value;
+      const lat = document.getElementById("cliLatInput").value.trim();
+      const lng = document.getElementById("cliLngInput").value.trim();
+
+      const clientId = state.editingClientId || ("cli_" + Date.now());
+      const existing = state.clients.find(c => c.id === clientId);
+
+      let facadePhotoId = null;
+      if (state.cliTempFacadeDataUrl) {
+        facadePhotoId = (existing && existing.facadePhotoId) ? existing.facadePhotoId : `facade_${clientId}`;
+        await savePhotoToDB(facadePhotoId, state.cliTempFacadeDataUrl);
+        state.photoCache[facadePhotoId] = state.cliTempFacadeDataUrl;
+      } else if (existing && existing.facadePhotoId) {
+        await deletePhotoFromDB(existing.facadePhotoId);
+        delete state.photoCache[existing.facadePhotoId];
+      }
+
+      const savedDisplays = [];
+      for (const d of state.cliModalDisplays) {
+        let pId = d.photoId || null;
+        if (d.tempDataUrl) {
+          pId = pId || `disp_${d.id}`;
+          await savePhotoToDB(pId, d.tempDataUrl);
+          state.photoCache[pId] = d.tempDataUrl;
+        }
+        savedDisplays.push({ id: d.id, type: d.type, note: d.note, photoId: pId });
+      }
+
+      const clientObj = {
+        id: clientId, name, portfolio: state.cliPortfolio, chain, type, zone, segment, lat, lng,
+        facadePhotoId, displays: savedDisplays, contacts: state.cliModalContacts.map(ct => ({ ...ct }))
+      };
+
+      if (existing) {
+        const idx = state.clients.findIndex(c => c.id === clientId);
+        state.clients[idx] = clientObj;
+      } else {
+        state.clients.unshift(clientObj);
+      }
+
+      saveClients();
+      closeClientFormModal();
+      renderClientsList();
+      showToast("Cliente guardado", "✅");
+    };
+
+    window.deleteEditingClient = function () {
+      if (!state.editingClientId) return;
+      state.clients = state.clients.filter(c => c.id !== state.editingClientId);
+      saveClients();
+      closeClientFormModal();
+      renderClientsList();
+      showToast("Cliente eliminado", "🗑️");
+    };
+
+    window.openQuickContactsModal = function (clientId) {
+      const client = state.clients.find(c => c.id === clientId);
+      if (!client) return;
+      document.getElementById("qcModalTitle").textContent = client.name;
+      document.getElementById("qcModalSubtitle").textContent = `${client.chain} • ${client.zone || ""}`;
+      document.getElementById("qcEditClientBtn").onclick = () => {
+        document.getElementById("quickContactsModal").classList.add("hidden");
+        openClientFormModal(client.id);
+      };
+
+      const list = document.getElementById("qcModalList");
+      const contacts = client.contacts || [];
+      if (contacts.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Sin contactos guardados aún.</p>`;
+      } else {
+        list.innerHTML = contacts.map(ct => {
+          const msg = `Hola ${ct.name}, buen día. Te escribo por el café en ${client.name}.`;
+          const waUrl = formatWhatsAppUrl(ct.phone, msg);
+          return `
+            <div class="flex items-center justify-between gap-3 bg-slate-50 dark:bg-obsidian-900 p-3.5 rounded-2xl">
+              <div class="min-w-0">
+                <strong class="text-sm font-extrabold block truncate">${ct.name}</strong>
+                <span class="text-xs font-bold text-emerald-500">${ct.role}</span>
+                <span class="text-xs text-slate-400 block">${ct.phone}${ct.note ? " • " + ct.note : ""}</span>
+              </div>
+              <a href="${waUrl}" target="_blank" rel="noopener" class="py-2.5 px-3.5 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold shrink-0">
+                📲 WhatsApp
+              </a>
+            </div>
+          `;
+        }).join("");
+      }
+      document.getElementById("quickContactsModal").classList.remove("hidden");
+    };
+
+    // =========================================================================
+    // 6. SELL-IN DELIVERIES
+    // =========================================================================
+    function renderSellInCodeGrid() {
+      const sel = document.getElementById("sellInCodeSelect");
+      if (!sel) return;
+      sel.innerHTML = OFFICIAL_PRODUCTS.map(p =>
+        `<option value="${p.code}">${p.code} — ${p.brand} ${p.gramLabel} (${p.factor} uds/blt)</option>`
+      ).join("");
+      sel.value = state.sellInSelectedCode || "F200";
+    }
+
+    window.selectSellInCode = (code) => { state.sellInSelectedCode = code; renderSellInCodeGrid(); };
+// ... existing code ... -->
+    function renderOfficialCodesGrid() {
+      const sel = document.getElementById("officialCodeSelect");
+      if (!sel) return;
+      sel.innerHTML = OFFICIAL_PRODUCTS.map(p => {
+        const existing = state.currentVisitItems.find(x => x.isOwn && x.code === p.code);
+        const tag = existing ? ` • [Dep: ${existing.depBultos} | Mov: ${existing.movedBultos || 0}]` : "";
+        return `<option value="${p.code}">${p.code} — ${p.brand} ${p.gramLabel}${tag}</option>`;
+      }).join("");
+      sel.value = state.selectedOfficialCode || "F200";
+
+      const selProd = OFFICIAL_PRODUCTS.find(p => p.code === state.selectedOfficialCode);
+      const existing = state.currentVisitItems.find(x => x.isOwn && x.code === state.selectedOfficialCode);
+      if (selProd) {
+        document.getElementById("selectedOfficialCodeDesc").textContent = existing
+          ? `Ya registrado: Inicial ${existing.initialDepBultos ?? existing.depBultos} blt − Movilizado ${existing.movedBultos || 0} blt = Quedan ${existing.depBultos} blt`
+          : `${selProd.factor} uds por bulto • Ingresa primero el depósito inicial y luego lo que movilices`;
+      }
+      const actionBtn = document.getElementById("addSkuActionBtn");
+      if (actionBtn) {
+        actionBtn.textContent = existing ? `➕ Sumar tanda a ${selProd.code}` : "+ Añadir a la Lista";
+      }
+      updateLiveDepotRemainingHint();
+    }
+
+    window.handleOfficialCodeSelectChange = function () {
+      const sel = document.getElementById("officialCodeSelect");
+      if (!sel) return;
+      state.selectedOfficialCode = sel.value;
+      renderOfficialCodesGrid();
+    };
+
+    window.selectOfficialCode = (code) => { state.selectedOfficialCode = code; renderOfficialCodesGrid(); };
+
+    function renderCompetitorSelectorBox() {
+      const sel = document.getElementById("compBrandSkuSelect");
+      if (!sel) return;
+      const optionsHtml = [];
+      COMPETITOR_CATALOG.forEach(b => {
+        if (b.id === "OTRA") {
+          optionsHtml.push(`<option value="OTRA|200">+ Otra Marca (Escribir nombre...)</option>`);
+        } else {
+          b.grams.forEach(g => {
+            const gLabel = g === 1000 ? "1kg" : `${g}g`;
+            const directTag = b.isDirect ? " ⚔️" : "";
+            optionsHtml.push(`<option value="${b.id}|${g}">${b.name} — ${gLabel}${directTag}</option>`);
+          });
+        }
+      });
+      sel.innerHTML = optionsHtml.join("");
+      if (window._selectedCompOptionVal && Array.from(sel.options).some(o => o.value === window._selectedCompOptionVal)) {
+        sel.value = window._selectedCompOptionVal;
+      }
+      handleCompSkuSelectChange();
+    }
+
+    window.handleCompSkuSelectChange = function () {
+      const sel = document.getElementById("compBrandSkuSelect");
+      if (!sel) return;
+      window._selectedCompOptionVal = sel.value;
+      const [brandId] = sel.value.split("|");
+      state.selectedCompBrand = brandId;
+      const customWrap = document.getElementById("customCompWrapper");
+      if (customWrap) customWrap.classList.toggle("hidden", brandId !== "OTRA");
+    };
+
+    window.updateLiveDepotRemainingHint = function () {
+      const hint = document.getElementById("liveDepotRemainingHint");
+      if (!hint) return;
+      const depInput = parseInt(document.getElementById("skuDepInput")?.value, 10) || 0;
+      const movedInput = parseInt(document.getElementById("skuMovedInput")?.value, 10) || 0;
+      const existing = state.skuMode === "PROPIO"
+        ? state.currentVisitItems.find(x => x.isOwn && x.code === state.selectedOfficialCode)
+        : null;
+
+      if (existing) {
+        const baseInitial = depInput > 0 ? depInput : (existing.initialDepBultos ?? existing.depBultos);
+        const totalMoved = (existing.movedBultos || 0) + movedInput;
+        const remaining = Math.max(0, baseInitial - totalMoved);
+        hint.textContent = `Quedarán en depósito: ${remaining} blt (Inicial: ${baseInitial} − Mov: ${totalMoved})`;
+      } else {
+        const remaining = Math.max(0, depInput - movedInput);
+        hint.textContent = `Quedan en depósito: ${remaining} blt`;
+      }
+    };
+
+    window.setSkuBuilderMode = function (mode) {
+      state.skuMode = mode;
+      const isOwn = mode === "PROPIO";
+      document.getElementById("ownCodeSelectorBox").classList.toggle("hidden", !isOwn);
+      document.getElementById("compBrandSelectorBox").classList.toggle("hidden", isOwn);
+      document.getElementById("skuMovedStepperBox").classList.toggle("hidden", !isOwn);
+
+      document.getElementById("depotStepperTitle").textContent = isOwn
+        ? "1. Inventario Inicial en Depósito"
+        : "Bultos en Depósito (Competencia)";
+      document.getElementById("depotStepperSub").textContent = isOwn
+        ? "Lo que había al llegar"
+        : "Stock cerrado en depósito";
+
+      document.getElementById("skuModeOwnBtn").className = isOwn
+        ? "px-3 py-1.5 rounded-xl bg-amberbrand-600 text-white transition"
+        : "px-3 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 transition";
+      document.getElementById("skuModeCompBtn").className = !isOwn
+        ? "px-3 py-1.5 rounded-xl bg-rose-600 text-white transition"
+        : "px-3 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 transition";
+
+      if (!isOwn) {
+        renderCompetitorSelectorBox();
+        const actionBtn = document.getElementById("addSkuActionBtn");
+        if (actionBtn) actionBtn.textContent = "+ Añadir Competencia";
+      } else {
+        renderOfficialCodesGrid();
+      }
+    };
+
+    window.addSkuLineToVisit = function () {
+      const isOwn = state.skuMode === "PROPIO";
+      const enteredDepBultos = parseInt(document.getElementById("skuDepInput").value, 10) || 0;
+      const movedBultos = isOwn ? (parseInt(document.getElementById("skuMovedInput").value, 10) || 0) : 0;
+      const faces = parseInt(document.getElementById("skuFacesInput").value, 10) || 0;
+      const price = parseFloat(document.getElementById("skuPriceInput").value) || 0;
+      const restockBultos = parseInt(document.getElementById("skuRestockInput").value, 10) || 0;
+      const fifoDate = document.getElementById("skuFifoDateInput").value || "";
+
+      let code = "", brand = "", grams = 200, gramLabel = "200g", factor = 15, isDirectCompetitor = false;
+
+      if (isOwn) {
+        const prod = OFFICIAL_PRODUCTS.find(p => p.code === state.selectedOfficialCode);
+        code = prod.code; brand = prod.brand; grams = prod.grams; gramLabel = prod.gramLabel; factor = prod.factor;
+      } else {
+        const rawVal = document.getElementById("compBrandSkuSelect")?.value || "Amanecer|200";
+        const [brandId, gramsStr] = rawVal.split("|");
+        const compObj = COMPETITOR_CATALOG.find(b => b.id === brandId) || COMPETITOR_CATALOG[0];
+        if (compObj.id === "OTRA") {
+          brand = (document.getElementById("customCompNameInput")?.value || "").trim() || "Otra Marca";
+          grams = parseInt(document.getElementById("customCompGramsSelect")?.value || "200", 10);
+        } else {
+          brand = compObj.name;
+          grams = parseInt(gramsStr, 10) || 200;
+        }
+        isDirectCompetitor = compObj.isDirect;
+        gramLabel = grams === 1000 ? "1kg" : `${grams}g`;
+        factor = COMP_GRAM_FACTORS[grams] || 15;
+        code = `${brand.slice(0, 6).toUpperCase()}-${gramLabel}`;
+      }
+
+      const existingIdx = state.currentVisitItems.findIndex(x => x.isOwn === isOwn && x.code === code && x.brand === brand);
+
+      if (existingIdx >= 0) {
+        const prev = state.currentVisitItems[existingIdx];
+        const newMoved = (prev.movedBultos || 0) + movedBultos;
+        // Initial depot inventory is preserved unless user explicitly entered a new initial count (>0)
+        const initialDep = isOwn
+          ? (enteredDepBultos > 0 ? enteredDepBultos : (prev.initialDepBultos ?? prev.depBultos))
+          : (enteredDepBultos > 0 ? enteredDepBultos : prev.depBultos);
+        const remainingDep = isOwn ? Math.max(0, initialDep - newMoved) : initialDep;
+        const newFaces = faces > 0 ? faces : prev.faces;
+        const newPrice = price > 0 ? price : prev.price;
+        const newRestock = (prev.restockBultos || 0) + restockBultos;
+        const newFifo = fifoDate || prev.fifoDate;
+
+        state.currentVisitItems[existingIdx] = {
+          ...prev,
+          initialDepBultos: initialDep,
+          depBultos: remainingDep,
+          totalBultos: remainingDep,
+          kilos: Number(((grams * factor * remainingDep) / 1000).toFixed(2)),
+          movedBultos: newMoved,
+          movedKilos: Number(((grams * factor * newMoved) / 1000).toFixed(2)),
+          faces: newFaces,
+          price: newPrice,
+          restockBultos: newRestock,
+          fifoDate: newFifo
+        };
+        showToast(`${code}: quedan ${remainingDep} blt en depósito`, "🔄");
+      } else {
+        const initialDep = enteredDepBultos;
+        const remainingDep = isOwn ? Math.max(0, initialDep - movedBultos) : initialDep;
+        const kilos = Number(((grams * factor * remainingDep) / 1000).toFixed(2));
+        const movedKilos = Number(((grams * factor * movedBultos) / 1000).toFixed(2));
+        state.currentVisitItems.push({
+          id: "line_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+          isOwn, isDirectCompetitor, code, brand, grams, gramLabel, factor,
+          initialDepBultos: initialDep,
+          depBultos: remainingDep,
+          totalBultos: remainingDep,
+          movedBultos, movedKilos,
+          kilos, faces, price, restockBultos, fifoDate
+        });
+        showToast(isOwn ? `${code}: inicial ${initialDep} − mov ${movedBultos} = ${remainingDep} blt` : `${code} añadido`, "➕");
+      }
+
+      document.getElementById("skuDepInput").value = 0;
+      document.getElementById("skuMovedInput").value = 0;
+      document.getElementById("skuRestockInput").value = 0;
+      document.getElementById("skuFifoDateInput").value = "";
+      renderOfficialCodesGrid();
+      renderVisitSkuList();
+      saveAuditDraft();
+    };
+
+    // Quick 1-tap batch increment directly on an already added line (automatically deducts from depot)
+    window.quickAddMovedBatch = function (idx, delta) {
+      const it = state.currentVisitItems[idx];
+      if (!it || !it.isOwn) return;
+      const initialDep = it.initialDepBultos ?? (it.depBultos + (it.movedBultos || 0));
+      const nextMoved = Math.max(0, (it.movedBultos || 0) + delta);
+      const nextRemainingDep = Math.max(0, initialDep - nextMoved);
+
+      it.initialDepBultos = initialDep;
+      it.movedBultos = nextMoved;
+      it.movedKilos = Number(((it.grams * it.factor * nextMoved) / 1000).toFixed(2));
+      it.depBultos = nextRemainingDep;
+      it.totalBultos = nextRemainingDep;
+      it.kilos = Number(((it.grams * it.factor * nextRemainingDep) / 1000).toFixed(2));
+
+      renderOfficialCodesGrid();
+      renderVisitSkuList();
+      saveAuditDraft();
+      showToast(`${it.code}: Mov ${nextMoved} blt • Quedan ${nextRemainingDep} blt`, "💪");
+    };
+
+    window.openSellInModalForCurrentAudit = () => openSellInModal(document.getElementById("auditStoreSelect").value);
+
+    window.addLineToSellInModal = function () {
+      const bultos = parseInt(document.getElementById("sellInBultosInput").value, 10) || 0;
+      if (bultos <= 0) return;
+      const prod = OFFICIAL_PRODUCTS.find(p => p.code === state.sellInSelectedCode);
+      const kilos = Number(((prod.grams * prod.factor * bultos) / 1000).toFixed(2));
+      const existingIdx = state.sellInTempItems.findIndex(x => x.code === prod.code);
+      if (existingIdx >= 0) {
+        state.sellInTempItems[existingIdx].bultos += bultos;
+        state.sellInTempItems[existingIdx].kilos = Number((state.sellInTempItems[existingIdx].kilos + kilos).toFixed(2));
+      } else {
+        state.sellInTempItems.push({ code: prod.code, brand: prod.brand, gramLabel: prod.gramLabel, grams: prod.grams, factor: prod.factor, bultos, kilos });
+      }
+      renderSellInLines();
+    };
+
+    window.removeSellInLine = (idx) => { state.sellInTempItems.splice(idx, 1); renderSellInLines(); };
+
+    function renderSellInLines() {
+      const list = document.getElementById("sellInLinesList");
+      let totalKg = 0;
+      list.innerHTML = state.sellInTempItems.map((it, idx) => {
+        totalKg += it.kilos;
+        return `
+          <div class="flex items-center justify-between bg-white dark:bg-obsidian-800 px-3 py-2 rounded-xl text-xs">
+            <span><strong>${it.code}</strong> (${it.brand}) • <strong>${it.bultos} blt</strong> (${it.kilos} kg)</span>
+            <button type="button" onclick="removeSellInLine(${idx})" class="text-rose-500 font-bold">✕</button>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("sellInTotalKilosLabel").textContent = `${totalKg.toFixed(1)} kg`;
+    }
+
+    window.saveSellInDelivery = function () {
+      if (state.sellInTempItems.length === 0) { showToast("Añade al menos un producto", "⚠️"); return; }
+      const clientId = document.getElementById("sellInClientSelect").value;
+      const client = state.clients.find(c => c.id === clientId);
+      const date = document.getElementById("sellInDateInput").value || getTodayISO();
+      const status = document.getElementById("sellInStatusSelect").value;
+      const note = document.getElementById("sellInNoteInput").value.trim();
+      const totalBultos = state.sellInTempItems.reduce((a, b) => a + b.bultos, 0);
+      const totalKilos = Number(state.sellInTempItems.reduce((a, b) => a + b.kilos, 0).toFixed(2));
+
+      state.sellInDeliveries.unshift({
+        id: "sellin_" + Date.now(), clientId, clientName: client.name, chain: client.chain,
+        date, status, note, totalBultos, totalKilos, items: [...state.sellInTempItems]
+      });
+      saveSellIn();
+      document.getElementById("sellInModal").classList.add("hidden");
+      showToast("Pedido guardado", "🚚");
+      if (state.activeTab === "sugeridos") renderSugeridosTab();
+      if (state.activeTab === "rivalidad") renderRivalryTab();
+    };
+
+    // =========================================================================
+    // 7. AUDIT TAB (3 CLEAN STEPS + BATCH ACCUMULATION + WHATSAPP)
+    // =========================================================================
+    window.stepInput = function (id, delta) {
+      const inp = document.getElementById(id);
+      const val = Math.max(0, (parseInt(inp.value, 10) || 0) + delta);
+      inp.value = val;
+    };
+
+    window.startAuditForClient = function (clientId) {
+      switchTab("auditoria");
+      const sel = document.getElementById("auditStoreSelect");
+      if (sel) { sel.value = clientId; refreshAuditClientContext(); saveAuditDraft(); }
+    };
+
+    function prepareAuditTab() {
+      const warn = document.getElementById("noClientsAuditWarning");
+      const form = document.getElementById("fullAuditForm");
+      if (state.clients.length === 0) { warn.classList.remove("hidden"); form.classList.add("hidden"); return; }
+      warn.classList.add("hidden");
+      form.classList.remove("hidden");
+
+      const sel = document.getElementById("auditStoreSelect");
+      const prev = sel.value;
+      sel.innerHTML = state.clients.map(c => `<option value="${c.id}">${c.name} (${c.chain})</option>`).join("");
+
+      if (window._pendingAuditDraft) {
+        const d = window._pendingAuditDraft;
+        if (d.clientId && state.clients.some(c => c.id === d.clientId)) sel.value = d.clientId;
+        if (d.date) document.getElementById("auditDateInput").value = d.date;
+        if (d.countMode) document.getElementById("auditCountModeSelect").value = d.countMode;
+        if (d.totalShelfFaces) document.getElementById("visitTotalShelfFacesInput").value = d.totalShelfFaces;
+        if (d.logros) document.getElementById("visitLogrosInput").value = d.logros;
+        if (d.risk) selectAuditRisk(d.risk, true);
+        window._pendingAuditDraft = null;
+      } else if (prev && state.clients.some(c => c.id === prev)) {
+        sel.value = prev;
+      }
+
+      refreshAuditClientContext();
+      renderOfficialCodesGrid();
+      renderVisitSkuList();
+    }
+
+    function refreshAuditClientContext() {
+      const clientId = document.getElementById("auditStoreSelect").value;
+      const client = state.clients.find(c => c.id === clientId);
+      const box = document.getElementById("auditClientDisplaysReminder");
+      const badge = document.getElementById("auditContactsCountBadge");
+      if (!client) return;
+
+      badge.textContent = (client.contacts || []).length;
+      if (client.displays && client.displays.length > 0) {
+        box.classList.remove("hidden");
+        document.getElementById("auditDisplaysText").textContent = `🗼 Exhibiciones: ${client.displays.map(d => d.type).join(" + ")}`;
+      } else {
+        box.classList.add("hidden");
+      }
+      updateWhatsAppPreview();
+    }
+
+    window.openCurrentAuditClientContacts = () => openQuickContactsModal(document.getElementById("auditStoreSelect").value);
+
+    function renderOfficialCodesGrid() {
+      const grid = document.getElementById("officialCodeGrid");
+      if (!grid) return;
+      grid.innerHTML = OFFICIAL_PRODUCTS.map(p => {
+        const active = state.selectedOfficialCode === p.code;
+        const alreadyInList = state.currentVisitItems.find(x => x.isOwn && x.code === p.code);
+        return `
+          <button type="button" onclick="selectOfficialCode('${p.code}')" class="relative py-2.5 px-2 rounded-2xl border text-center transition ${active ? "border-amberbrand-500 bg-amberbrand-500/20 text-amberbrand-600 dark:text-amberbrand-300 font-extrabold" : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-obsidian-900 text-slate-500 font-semibold"}">
+            ${alreadyInList && (alreadyInList.movedBultos || 0) > 0 ? `<span class="absolute -top-1.5 -right-1.5 px-1.5 py-0.2 rounded-full bg-sky-500 text-white text-[9px] font-extrabold">+${alreadyInList.movedBultos}</span>` : ""}
+            <span class="block text-sm">${p.code}</span>
+            <span class="block text-[10px] opacity-75">${p.brand.split(" ")[0]}</span>
+          </button>
+        `;
+      }).join("");
+      const selProd = OFFICIAL_PRODUCTS.find(p => p.code === state.selectedOfficialCode);
+      const existing = state.currentVisitItems.find(x => x.isOwn && x.code === state.selectedOfficialCode);
+      if (selProd) {
+        document.getElementById("selectedOfficialCodeDesc").textContent = existing
+          ? `${selProd.code} ya está en la lista (${existing.movedBultos || 0} blt mov.) — Se sumará a lo anterior`
+          : `${selProd.code} = ${selProd.brand} ${selProd.gramLabel} (${selProd.factor} uds/blt)`;
+      }
+      const actionBtn = document.getElementById("addSkuActionBtn");
+      if (actionBtn) {
+        actionBtn.textContent = existing ? `➕ Sumar tanda a ${selProd.code}` : "+ Añadir a la Lista";
+      }
+    }
+
+    window.selectOfficialCode = (code) => { state.selectedOfficialCode = code; renderOfficialCodesGrid(); };
+
+    function renderCompetitorSelectorBox() {
+      const box = document.getElementById("compBrandSelectorBox");
+      const currentBrandObj = COMPETITOR_CATALOG.find(b => b.id === state.selectedCompBrand) || COMPETITOR_CATALOG[0];
+
+      box.innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+          ${COMPETITOR_CATALOG.map(b => {
+            const active = b.id === state.selectedCompBrand;
+            return `
+              <button type="button" onclick="selectCompBrand('${b.id}')" class="p-2.5 rounded-2xl border text-left transition ${active ? "border-rose-500 bg-rose-500/15 text-rose-600 dark:text-rose-300 font-extrabold" : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-obsidian-900 text-slate-500 font-semibold"}">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs truncate">${b.name}</span>
+                  ${b.isDirect ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-500 shrink-0">Directo</span>` : ""}
+                </div>
+              </button>
+            `;
+          }).join("")}
+        </div>
+        ${state.selectedCompBrand === "OTRA" ? `
+          <input type="text" id="customCompNameInput" placeholder="Nombre de la marca..." class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-rose-500 px-3.5 py-2.5 text-xs font-bold" />
+        ` : ""}
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1">Presentación de ${currentBrandObj.name}</label>
+          <select id="compGramsSelect" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 px-3.5 py-3 text-xs font-bold">
+            ${currentBrandObj.grams.map(g => `<option value="${g}">${g === 1000 ? "1kg" : g + "g"} (${COMP_GRAM_FACTORS[g]} uds/blt)</option>`).join("")}
+          </select>
+        </div>
+      `;
+    }
+
+    window.selectCompBrand = (brandId) => { state.selectedCompBrand = brandId; renderCompetitorSelectorBox(); };
+
+    window.setSkuBuilderMode = function (mode) {
+      state.skuMode = mode;
+      const isOwn = mode === "PROPIO";
+      document.getElementById("ownCodeSelectorBox").classList.toggle("hidden", !isOwn);
+      document.getElementById("compBrandSelectorBox").classList.toggle("hidden", isOwn);
+      document.getElementById("skuMovedStepperBox").classList.toggle("hidden", !isOwn);
+
+      document.getElementById("skuModeOwnBtn").className = isOwn
+        ? "px-3 py-1.5 rounded-xl bg-amberbrand-600 text-white transition"
+        : "px-3 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 transition";
+      document.getElementById("skuModeCompBtn").className = !isOwn
+        ? "px-3 py-1.5 rounded-xl bg-rose-600 text-white transition"
+        : "px-3 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 transition";
+
+      if (!isOwn) {
+        renderCompetitorSelectorBox();
+        const actionBtn = document.getElementById("addSkuActionBtn");
+        if (actionBtn) actionBtn.textContent = "+ Añadir Competencia";
+      } else {
+        renderOfficialCodesGrid();
+      }
+    };
+
+    window.addSkuLineToVisit = function () {
+      const isOwn = state.skuMode === "PROPIO";
+      const depBultos = parseInt(document.getElementById("skuDepInput").value, 10) || 0;
+      const movedBultos = isOwn ? (parseInt(document.getElementById("skuMovedInput").value, 10) || 0) : 0;
+      const faces = parseInt(document.getElementById("skuFacesInput").value, 10) || 0;
+      const price = parseFloat(document.getElementById("skuPriceInput").value) || 0;
+      const restockBultos = parseInt(document.getElementById("skuRestockInput").value, 10) || 0;
+      const fifoDate = document.getElementById("skuFifoDateInput").value || "";
+
+      let code = "", brand = "", grams = 200, gramLabel = "200g", factor = 15, isDirectCompetitor = false;
+
+      if (isOwn) {
+        const prod = OFFICIAL_PRODUCTS.find(p => p.code === state.selectedOfficialCode);
+        code = prod.code; brand = prod.brand; grams = prod.grams; gramLabel = prod.gramLabel; factor = prod.factor;
+      } else {
+        const compObj = COMPETITOR_CATALOG.find(b => b.id === state.selectedCompBrand) || COMPETITOR_CATALOG[0];
+        brand = compObj.id === "OTRA"
+          ? ((document.getElementById("customCompNameInput")?.value || "").trim() || "Otra Marca")
+          : compObj.name;
+        isDirectCompetitor = compObj.isDirect;
+        grams = parseInt(document.getElementById("compGramsSelect").value, 10) || 200;
+        gramLabel = grams === 1000 ? "1kg" : `${grams}g`;
+        factor = COMP_GRAM_FACTORS[grams] || 15;
+        code = `${brand.slice(0, 6).toUpperCase()}-${gramLabel}`;
+      }
+
+      // Check if same SKU already exists in the current visit list to accumulate seamlessly
+      const existingIdx = state.currentVisitItems.findIndex(x => x.isOwn === isOwn && x.code === code && x.brand === brand);
+
+      if (existingIdx >= 0) {
+        const prev = state.currentVisitItems[existingIdx];
+        const newMoved = (prev.movedBultos || 0) + movedBultos;
+        // If user entered a new depot count (>0), update it; otherwise keep previous depot count
+        const newDep = depBultos > 0 ? depBultos : prev.depBultos;
+        const newFaces = faces > 0 ? faces : prev.faces;
+        const newPrice = price > 0 ? price : prev.price;
+        const newRestock = (prev.restockBultos || 0) + restockBultos;
+        const newFifo = fifoDate || prev.fifoDate;
+
+        state.currentVisitItems[existingIdx] = {
+          ...prev,
+          depBultos: newDep,
+          totalBultos: newDep,
+          kilos: Number(((grams * factor * newDep) / 1000).toFixed(2)),
+          movedBultos: newMoved,
+          movedKilos: Number(((grams * factor * newMoved) / 1000).toFixed(2)),
+          faces: newFaces,
+          price: newPrice,
+          restockBultos: newRestock,
+          fifoDate: newFifo
+        };
+        showToast(`${code} actualizado (${newMoved} blt mov.)`, "🔄");
+      } else {
+        const kilos = Number(((grams * factor * depBultos) / 1000).toFixed(2));
+        const movedKilos = Number(((grams * factor * movedBultos) / 1000).toFixed(2));
+        state.currentVisitItems.push({
+          id: "line_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+          isOwn, isDirectCompetitor, code, brand, grams, gramLabel, factor,
+          depBultos, totalBultos: depBultos, movedBultos, movedKilos,
+          kilos, faces, price, restockBultos, fifoDate
+        });
+        showToast(`${code} añadido`, "➕");
+      }
+
+      document.getElementById("skuDepInput").value = 0;
+      document.getElementById("skuMovedInput").value = 0;
+      document.getElementById("skuRestockInput").value = 0;
+      document.getElementById("skuFifoDateInput").value = "";
+      renderOfficialCodesGrid();
+      renderVisitSkuList();
+      saveAuditDraft();
+    };
+
+    // Quick 1-tap batch increment directly on an already added line (for multi-trip warehouse runs)
+    window.quickAddMovedBatch = function (idx, delta) {
+      const it = state.currentVisitItems[idx];
+      if (!it || !it.isOwn) return;
+      const nextMoved = Math.max(0, (it.movedBultos || 0) + delta);
+      it.movedBultos = nextMoved;
+      it.movedKilos = Number(((it.grams * it.factor * nextMoved) / 1000).toFixed(2));
+      renderOfficialCodesGrid();
+      renderVisitSkuList();
+      saveAuditDraft();
+      showToast(`${it.code}: ${nextMoved} blt movilizados`, "💪");
+    };
+
+    window.removeSkuLineFromVisit = (idx) => {
+      state.currentVisitItems.splice(idx, 1);
+      renderOfficialCodesGrid();
+      renderVisitSkuList();
+      saveAuditDraft();
+    };
+
+    function computeVisitShelfBreakdown(items, customTotalFacesInput) {
+      let ownFaces = 0, directFaces = 0, listedOtherFaces = 0;
+      (items || []).forEach(it => {
+        const f = Number(it.faces) || 0;
+        if (it.isOwn) ownFaces += f;
+        else if (it.isDirectCompetitor || ["Amanecer", "Della Nonna", "Favorito"].includes(it.brand)) directFaces += f;
+        else listedOtherFaces += f;
+      });
+      const sumListed = ownFaces + directFaces + listedOtherFaces;
+      const enteredTotal = parseInt(customTotalFacesInput, 10) || 0;
+      const totalShelfFaces = enteredTotal >= sumListed ? enteredTotal : sumListed;
+      const autoUnlistedOthers = Math.max(0, totalShelfFaces - sumListed);
+      const totalOthersFaces = listedOtherFaces + autoUnlistedOthers;
+      const sharePct = totalShelfFaces > 0 ? Number(((ownFaces / totalShelfFaces) * 100).toFixed(1)) : 0;
+      return { ownFaces, directFaces, totalOthersFaces, totalShelfFaces, sharePct };
+    }
+
+    function renderVisitSkuList() {
+      const list = document.getElementById("visitSkuItemsList");
+      let ownKg = 0, compKg = 0, totalMovedBlt = 0;
+
+      list.innerHTML = state.currentVisitItems.map((it, idx) => {
+        if (it.isOwn) {
+          ownKg += it.kilos;
+          totalMovedBlt += (it.movedBultos || 0);
+        } else {
+          compKg += it.kilos;
+        }
+        const badgeClass = it.isOwn
+          ? "bg-amberbrand-500/15 text-amberbrand-600 dark:text-amberbrand-400"
+          : (it.isDirectCompetitor ? "bg-rose-500/15 text-rose-500" : "bg-slate-200 dark:bg-slate-700 text-slate-500");
+
+        return `
+          <div class="bg-slate-50 dark:bg-obsidian-900 px-3.5 py-3 rounded-2xl text-xs space-y-2 border border-slate-200/60 dark:border-slate-800">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-extrabold px-2 py-0.5 rounded-lg text-[10px] ${badgeClass}">${it.isOwn ? it.code : it.brand}</span>
+                  <strong class="truncate">${it.isOwn ? it.brand : it.gramLabel}</strong>
+                  ${it.fifoDate ? `<span class="text-[10px] text-amberbrand-500">⏳${it.fifoDate.slice(5)}</span>` : ""}
+                </div>
+                <span class="text-[11px] text-slate-400 block mt-0.5">
+                  Depósito: <strong>${it.depBultos} blt</strong> (${it.kilos} kg) • ${it.faces} caras ${it.price > 0 ? `• $${it.price.toFixed(2)}` : ""}
+                </span>
+              </div>
+              <button type="button" onclick="removeSkuLineFromVisit(${idx})" class="w-7 h-7 rounded-xl bg-rose-500/10 text-rose-500 font-bold shrink-0">✕</button>
+            </div>
+
+            ${it.isOwn ? `
+              <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 dark:border-slate-800">
+                <span class="text-[11px] font-extrabold text-sky-500">💪 Movilizado: ${it.movedBultos || 0} blt (${it.movedKilos || 0} kg)</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="quickAddMovedBatch(${idx}, -1)" class="px-2 py-1 rounded-lg bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 text-[11px] font-extrabold active:scale-90">-1</button>
+                  <button type="button" onclick="quickAddMovedBatch(${idx}, 1)" class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-600 dark:text-sky-300 text-[11px] font-extrabold active:scale-90">+1</button>
+                  <button type="button" onclick="quickAddMovedBatch(${idx}, 5)" class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-600 dark:text-sky-300 text-[11px] font-extrabold active:scale-90">+5</button>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+
+      const rawTotalInput = document.getElementById("visitTotalShelfFacesInput")?.value || "";
+      const shelf = computeVisitShelfBreakdown(state.currentVisitItems, rawTotalInput);
+
+      document.getElementById("shelfCountOwn").textContent = shelf.ownFaces;
+      document.getElementById("shelfCountDirect").textContent = shelf.directFaces;
+      document.getElementById("shelfCountOthers").textContent = shelf.totalOthersFaces;
+
+      if (shelf.totalShelfFaces > 0) {
+        document.getElementById("shelfBarOwn").style.width = `${(shelf.ownFaces / shelf.totalShelfFaces) * 100}%`;
+        document.getElementById("shelfBarDirect").style.width = `${(shelf.directFaces / shelf.totalShelfFaces) * 100}%`;
+        document.getElementById("shelfBarOthers").style.width = `${(shelf.totalOthersFaces / shelf.totalShelfFaces) * 100}%`;
+      } else {
+        document.getElementById("shelfBarOwn").style.width = "0%";
+        document.getElementById("shelfBarDirect").style.width = "0%";
+        document.getElementById("shelfBarOthers").style.width = "0%";
+      }
+
+      document.getElementById("visitTotalMovedBlt").textContent = `${totalMovedBlt} blt`;
+      document.getElementById("visitTotalOwnKg").textContent = `${ownKg.toFixed(1)} kg`;
+      document.getElementById("visitTotalCompKg").textContent = `${compKg.toFixed(1)} kg`;
+      document.getElementById("visitLiveSharePct").textContent = `${shelf.sharePct.toFixed(1)}%`;
+
+      // Price Comparison
+      const priceSummaryEl = document.getElementById("autoPriceDiffSummary");
+      const ownPriced = state.currentVisitItems.filter(i => i.isOwn && i.price > 0);
+      const compPriced = state.currentVisitItems.filter(i => !i.isOwn && i.price > 0);
+      if (ownPriced.length > 0 && compPriced.length > 0) {
+        const refOwn = ownPriced[0];
+        const matchComp = compPriced.find(c => c.grams === refOwn.grams) || compPriced[0];
+        const diff = refOwn.price - matchComp.price;
+        const pct = ((diff / matchComp.price) * 100).toFixed(1);
+        priceSummaryEl.textContent = diff <= 0
+          ? `💲 ${refOwn.code} ($${refOwn.price.toFixed(2)}) está $${Math.abs(diff).toFixed(2)} (${Math.abs(pct)}%) por debajo de ${matchComp.brand}`
+          : `💲 ${refOwn.code} ($${refOwn.price.toFixed(2)}) está +$${diff.toFixed(2)} (+${pct}%) sobre ${matchComp.brand}`;
+      } else {
+        priceSummaryEl.textContent = "";
+      }
+
+      updateWhatsAppPreview();
+    }
+
+    function buildWhatsAppTextForVisit(clientName, dateStr, items, risk, logros) {
+      const ownItems = items.filter(i => i.isOwn);
+      const lines = [
+        `📋 *REPORTE INVENTARIO DEPÓSITO*`,
+        `🏪 *Cliente:* ${clientName}`,
+        `📅 *Fecha:* ${dateStr}`,
+        `✅ *Anaquel lleno y frenteado*`,
+        ``,
+        `📦 *Stock en Depósito:*`
+      ];
+
+      if (ownItems.length === 0) {
+        lines.push(`• Sin stock propio en depósito (Quiebre)`);
+      } else {
+        ownItems.forEach(it => {
+          const blt = it.depBultos ?? it.totalBultos ?? 0;
+          const movTxt = (it.movedBultos || 0) > 0 ? ` (Repuestos: ${it.movedBultos} blt)` : "";
+          lines.push(`• *${it.code}* = ${blt} blt${movTxt}`);
+        });
+      }
+
+      const totalMovedBlt = ownItems.reduce((a, b) => a + (b.movedBultos || 0), 0);
+      if (totalMovedBlt > 0) {
+        lines.push(`💪 *Total movilizado al anaquel:* ${totalMovedBlt} bultos`);
+      }
+
+      const fifoAlerts = ownItems.filter(i => i.fifoDate);
+      if (fifoAlerts.length > 0) {
+        lines.push(``);
+        lines.push(`⏳ *Fechas próximas:* ${fifoAlerts.map(f => `${f.code} (${f.fifoDate})`).join(", ")}`);
+      }
+      if (risk && !risk.includes("Bajo")) lines.push(`⚠️ *Alerta:* ${risk}`);
+      if (logros) lines.push(`📌 *Nota:* ${logros}`);
+      return lines.join("\n");
+    }
+
+    function updateWhatsAppPreview() {
+      const clientId = document.getElementById("auditStoreSelect")?.value;
+      const client = state.clients.find(c => c.id === clientId);
+      const dateStr = document.getElementById("auditDateInput")?.value || getTodayISO();
+      const logros = document.getElementById("visitLogrosInput")?.value.trim() || "";
+      const box = document.getElementById("whatsappPreviewBox");
+      if (box) box.value = buildWhatsAppTextForVisit(client ? client.name : "Punto de Venta", dateStr, state.currentVisitItems, state.currentVisitRisk, logros);
+    }
+
+    window.copyCurrentWhatsAppReport = function () {
+      updateWhatsAppPreview();
+      copyTextSafe(document.getElementById("whatsappPreviewBox").value);
+      showToast("Copiado para WhatsApp", "📲");
+    };
+
+    window.copySavedVisitWhatsApp = function (visitId) {
+      const v = state.visits.find(x => x.id === visitId);
+      if (!v) return;
+      copyTextSafe(buildWhatsAppTextForVisit(v.clientName, v.date, v.items || [], v.risk, v.logros));
+      showToast("Reporte copiado", "📲");
+    };
+
+    window.selectAuditRisk = function (riskLabel, skipSave = false) {
+      state.currentVisitRisk = riskLabel;
+      document.querySelectorAll(".risk-pill-btn").forEach(btn => {
+        const isSel = btn.textContent.includes("Sano") && riskLabel.includes("Bajo")
+                   || btn.textContent.includes("Pedir") && riskLabel.includes("Medio")
+                   || btn.textContent.includes("Quiebre") && riskLabel.includes("Alto");
+        if (isSel) {
+          if (riskLabel.includes("Bajo")) btn.className = "risk-pill-btn py-2.5 rounded-2xl border border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-bold";
+          else if (riskLabel.includes("Medio")) btn.className = "risk-pill-btn py-2.5 rounded-2xl border border-amberbrand-500 bg-amberbrand-500/15 text-amberbrand-600 dark:text-amberbrand-400 text-xs font-bold";
+          else btn.className = "risk-pill-btn py-2.5 rounded-2xl border border-rose-500 bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold";
+        } else {
+          btn.className = "risk-pill-btn py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-500 text-xs font-bold";
+        }
+      });
+      updateWhatsAppPreview();
+      if (!skipSave) saveAuditDraft();
+    };
+
+    window.appendLogroChip = function (txt) {
+      const inp = document.getElementById("visitLogrosInput");
+      inp.value = inp.value.trim() ? `${inp.value.trim()} • ${txt}` : txt;
+      updateWhatsAppPreview();
+      saveAuditDraft();
+    };
+
+    window.resetFullAuditForm = function () {
+      state.currentVisitItems = [];
+      document.getElementById("visitLogrosInput").value = "";
+      document.getElementById("visitTotalShelfFacesInput").value = "";
+      selectAuditRisk("🟢 Bajo (Sano)", true);
+      setAuditPhotoPreview("ANTES", null);
+      setAuditPhotoPreview("DESPUES", null);
+      clearAuditDraft();
+      renderOfficialCodesGrid();
+      renderVisitSkuList();
+    };
+
+    async function handleSaveVisitAudit(e) {
+      e.preventDefault();
+      if (state.currentVisitItems.length === 0) { showToast("Añade al menos 1 producto", "⚠️"); return; }
+
+      const clientId = document.getElementById("auditStoreSelect").value;
+      const client = state.clients.find(c => c.id === clientId);
+      const date = document.getElementById("auditDateInput").value || getTodayISO();
+      const countMode = document.getElementById("auditCountModeSelect").value;
+      const logros = document.getElementById("visitLogrosInput").value.trim() || "Anaquel lleno y ordenado";
+
+      const visitId = "vis_" + Date.now();
+      let antesPhotoId = null, despuesPhotoId = null;
+
+      if (state.auditTempAntesDataUrl) {
+        antesPhotoId = `antes_${visitId}`;
+        await savePhotoToDB(antesPhotoId, state.auditTempAntesDataUrl);
+        state.photoCache[antesPhotoId] = state.auditTempAntesDataUrl;
+      }
+      if (state.auditTempDespuesDataUrl) {
+        despuesPhotoId = `despues_${visitId}`;
+        await savePhotoToDB(despuesPhotoId, state.auditTempDespuesDataUrl);
+        state.photoCache[despuesPhotoId] = state.auditTempDespuesDataUrl;
+      }
+
+      let ownKg = 0, compKg = 0, ownMovedBultos = 0, ownMovedKg = 0;
+      state.currentVisitItems.forEach(it => {
+        if (it.isOwn) {
+          ownKg += it.kilos;
+          ownMovedBultos += (it.movedBultos || 0);
+          ownMovedKg += (it.movedKilos || 0);
+        } else {
+          compKg += it.kilos;
+        }
+      });
+      const rawTotalInput = document.getElementById("visitTotalShelfFacesInput").value;
+      const shelf = computeVisitShelfBreakdown(state.currentVisitItems, rawTotalInput);
+
+      state.visits.unshift({
+        id: visitId, clientId, clientName: client.name, chain: client.chain,
+        date, countMode, risk: state.currentVisitRisk, logros,
+        antesPhotoId, despuesPhotoId,
+        ownKg: Number(ownKg.toFixed(2)),
+        compKg: Number(compKg.toFixed(2)),
+        ownMovedBultos,
+        ownMovedKg: Number(ownMovedKg.toFixed(2)),
+        ownFaces: shelf.ownFaces,
+        directFaces: shelf.directFaces,
+        othersFaces: shelf.totalOthersFaces,
+        totalShelfFaces: shelf.totalShelfFaces,
+        sharePct: shelf.sharePct,
+        items: [...state.currentVisitItems]
+      });
+
+      saveVisits();
+      updateFifoBadge();
+      resetFullAuditForm();
+      showToast("Auditoría guardada", "🎉");
+    }
+
+    // =========================================================================
+    // 8. RIVALRY & HISTORICAL COMPARISON
+    // =========================================================================
+    function prepareRivalryTab() {
+      const sel = document.getElementById("rivalryStoreSelect");
+      if (state.clients.length === 0) {
+        sel.innerHTML = `<option value="">Sin clientes</option>`;
+        document.getElementById("rivalryComparisonCard").innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Agrega clientes y registra auditorías.</p>`;
+        document.getElementById("rivalryBarChartBox").innerHTML = "";
+        document.getElementById("rivalryVisitsFeed").innerHTML = "";
+        return;
+      }
+      const prev = sel.value;
+      sel.innerHTML = state.clients.map(c => `<option value="${c.id}">${c.name} (${c.chain})</option>`).join("");
+      if (prev && state.clients.some(c => c.id === prev)) sel.value = prev;
+      renderRivalryTab();
+    }
+
+    function renderRivalryTab() {
+      const clientId = document.getElementById("rivalryStoreSelect").value;
+      const storeVisits = state.visits.filter(v => v.clientId === clientId).sort((a, b) => a.date.localeCompare(b.date));
+      const dateBox = document.getElementById("rivalryDateSelectors");
+      const compCard = document.getElementById("rivalryComparisonCard");
+      const chartBox = document.getElementById("rivalryBarChartBox");
+      const feedBox = document.getElementById("rivalryVisitsFeed");
+
+      if (storeVisits.length === 0) {
+        dateBox.classList.add("hidden");
+        compCard.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Sin auditorías registradas en esta tienda.</p>`;
+        chartBox.innerHTML = `<span class="text-xs text-slate-400 m-auto">Sin datos</span>`;
+        feedBox.innerHTML = "";
+        return;
+      }
+
+      const maxKg = Math.max(...storeVisits.map(v => Math.max(v.ownKg, v.compKg)), 10);
+      chartBox.innerHTML = storeVisits.slice(-6).map(v => {
+        const hOwn = Math.max(8, Math.round((v.ownKg / maxKg) * 95));
+        const hComp = Math.max(8, Math.round((v.compKg / maxKg) * 95));
+        return `
+          <div class="flex flex-col items-center gap-1 min-w-[44px]">
+            <div class="flex items-end gap-1 h-24">
+              <div style="height:${hOwn}px" class="w-3.5 bg-amberbrand-500 rounded-t-md"></div>
+              <div style="height:${hComp}px" class="w-3.5 bg-rose-500 rounded-t-md"></div>
+            </div>
+            <span class="text-[10px] font-bold text-slate-400">${v.date.slice(5)}</span>
+          </div>
+        `;
+      }).join("");
+
+      if (storeVisits.length < 2) {
+        dateBox.classList.add("hidden");
+        compCard.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">Registra una segunda visita en otra fecha para calcular quién vendió más.</p>`;
+      } else {
+        dateBox.classList.remove("hidden");
+        const d1 = document.getElementById("rivalryDate1Select");
+        const d2 = document.getElementById("rivalryDate2Select");
+        const opts = storeVisits.map((v, idx) => `<option value="${idx}">${v.date}</option>`).join("");
+        d1.innerHTML = opts; d2.innerHTML = opts;
+        d1.value = storeVisits.length - 2; d2.value = storeVisits.length - 1;
+        computeRivalryDelta(storeVisits);
+      }
+
+      feedBox.innerHTML = [...storeVisits].reverse().map(v => {
+        const hasPhotos = v.antesPhotoId || v.despuesPhotoId;
+        const mov = getVisitMovedStats(v);
+        const shelfSummary = v.totalShelfFaces > 0
+          ? `Anaquel: ${v.ownFaces} nos. / ${v.directFaces ?? 0} dir. / ${v.othersFaces ?? 0} otros`
+          : `Share: ${v.sharePct}%`;
+        return `
+          <article class="bg-white dark:bg-obsidian-800 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <strong class="text-sm font-extrabold block">${v.date}</strong>
+                <span class="text-xs text-slate-400">${shelfSummary} • ${v.risk}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="copySavedVisitWhatsApp('${v.id}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-bold">📲 WA</button>
+                ${hasPhotos ? `<button type="button" onclick="openBeforeAfterLightbox('${v.id}')" class="px-2.5 py-1.5 rounded-xl bg-amberbrand-500/15 text-amberbrand-600 dark:text-amberbrand-400 text-xs font-bold">🖼️ Fotos</button>` : ""}
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-300">
+              Depósito: <strong class="text-amberbrand-500">${v.ownKg} kg</strong> • Comp: <strong class="text-rose-500">${v.compKg} kg</strong>${mov.bultos > 0 ? ` • Mov: <strong class="text-sky-500">${mov.bultos} blt</strong>` : ""}
+            </p>
+            <p class="text-xs text-slate-400">${v.logros}</p>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function formatPeriodLabel(days) {
+      if (days >= 6 && days <= 8) return "Semanal";
+      if (days >= 13 && days <= 16) return "Quincenal";
+      if (days >= 27 && days <= 32) return "Mensual";
+      return `Entre ${days} días`;
+    }
+
+    function computeRivalryDelta(storeVisits) {
+      const idx1 = parseInt(document.getElementById("rivalryDate1Select").value, 10);
+      const idx2 = parseInt(document.getElementById("rivalryDate2Select").value, 10);
+      const v1 = storeVisits[idx1], v2 = storeVisits[idx2];
+      const card = document.getElementById("rivalryComparisonCard");
+      if (!v1 || !v2 || idx1 === idx2) { card.innerHTML = `<p class="text-xs text-slate-400 text-center">Elige dos fechas distintas.</p>`; return; }
+
+      const daysBetween = Math.max(1, Math.round((new Date(v2.date) - new Date(v1.date)) / 86400000));
+      const periodLabel = formatPeriodLabel(daysBetween);
+      const auditRestock = (v2.items || []).filter(i => i.isOwn && i.restockBultos > 0).reduce((a, b) => a + ((b.grams * b.factor * b.restockBultos) / 1000), 0);
+      const sellInRestock = state.sellInDeliveries
+        .filter(d => d.clientId === v1.clientId && d.date > v1.date && d.date <= v2.date)
+        .reduce((a, b) => a + b.totalKilos, 0);
+
+      const ownSold = Math.max(0, v1.ownKg + auditRestock + sellInRestock - v2.ownKg);
+      const compRestock = (v2.items || []).filter(i => !i.isOwn && i.restockBultos > 0).reduce((a, b) => a + ((b.grams * b.factor * b.restockBultos) / 1000), 0);
+      const compSold = Math.max(0, v1.compKg + compRestock - v2.compKg);
+      const weWin = ownSold >= compSold;
+
+      // Shelf Participation (Caras & % Share of Shelf) comparison between visits
+      const s1 = computeVisitShelfBreakdown(v1.items || [], v1.totalShelfFaces || 0);
+      const s2 = computeVisitShelfBreakdown(v2.items || [], v2.totalShelfFaces || 0);
+
+      const ownFacesDiff = s2.ownFaces - s1.ownFaces;
+      const directFacesDiff = s2.directFaces - s1.directFaces;
+      const shareDiff = Number((s2.sharePct - s1.sharePct).toFixed(1));
+
+      const s1CompPct = s1.totalShelfFaces > 0 ? Number(((s1.directFaces / s1.totalShelfFaces) * 100).toFixed(1)) : 0;
+      const s2CompPct = s2.totalShelfFaces > 0 ? Number(((s2.directFaces / s2.totalShelfFaces) * 100).toFixed(1)) : 0;
+      const compShareDiff = Number((s2CompPct - s1CompPct).toFixed(1));
+
+      let shelfVerdictBadge = "";
+      if (ownFacesDiff > 0 || shareDiff > 0) {
+        shelfVerdictBadge = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500">📈 Ganamos +${ownFacesDiff} caras (${shareDiff >= 0 ? "+" : ""}${shareDiff}%)</span>`;
+      } else if (ownFacesDiff < 0 || shareDiff < 0) {
+        shelfVerdictBadge = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-500">📉 Perdimos ${ownFacesDiff} caras (${shareDiff}%)</span>`;
+      } else {
+        shelfVerdictBadge = `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">⚖️ Anaquel sin cambios</span>`;
+      }
+
+      card.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold px-3 py-1 rounded-full ${weWin ? "bg-emerald-500/15 text-emerald-500" : "bg-rose-500/15 text-rose-500"}">
+              ${weWin ? "🏆 Lideramos desplazamiento" : "⚠️ Competencia desplazó más"}
+            </span>
+            <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-obsidian-900 text-slate-600 dark:text-slate-300">
+              ⏱️ ${periodLabel}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 text-center">
+            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-obsidian-900">
+              <span class="block text-[10px] text-slate-400">Vendimos</span>
+              <strong class="text-base font-extrabold text-amberbrand-500">${ownSold.toFixed(1)} kg</strong>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-obsidian-900">
+              <span class="block text-[10px] text-slate-400">Competencia</span>
+              <strong class="text-base font-extrabold text-rose-500">${compSold.toFixed(1)} kg</strong>
+            </div>
+          </div>
+
+          <!-- Shelf Share Comparison Block -->
+          <div class="pt-3 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Participación en Anaquel</span>
+              ${shelfVerdictBadge}
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div class="p-3 rounded-2xl bg-slate-50 dark:bg-obsidian-900 space-y-1">
+                <span class="block text-[10px] font-bold text-slate-400">Nosotros (Caras / Share)</span>
+                <div class="flex items-baseline justify-between">
+                  <strong class="text-sm font-extrabold text-amberbrand-500">${s1.ownFaces} → ${s2.ownFaces}</strong>
+                  <span class="text-[11px] font-bold ${ownFacesDiff >= 0 ? "text-emerald-500" : "text-rose-500"}">${ownFacesDiff >= 0 ? "+" : ""}${ownFacesDiff}</span>
+                </div>
+                <div class="flex items-baseline justify-between text-[11px] text-slate-400">
+                  <span>${s1.sharePct}% → ${s2.sharePct}%</span>
+                  <span class="font-bold ${shareDiff >= 0 ? "text-emerald-500" : "text-rose-500"}">${shareDiff >= 0 ? "+" : ""}${shareDiff}%</span>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-2xl bg-slate-50 dark:bg-obsidian-900 space-y-1">
+                <span class="block text-[10px] font-bold text-slate-400">Comp. Directa (Caras / Share)</span>
+                <div class="flex items-baseline justify-between">
+                  <strong class="text-sm font-extrabold text-rose-500">${s1.directFaces} → ${s2.directFaces}</strong>
+                  <span class="text-[11px] font-bold ${directFacesDiff <= 0 ? "text-emerald-500" : "text-rose-500"}">${directFacesDiff >= 0 ? "+" : ""}${directFacesDiff}</span>
+                </div>
+                <div class="flex items-baseline justify-between text-[11px] text-slate-400">
+                  <span>${s1CompPct}% → ${s2CompPct}%</span>
+                  <span class="font-bold ${compShareDiff <= 0 ? "text-emerald-500" : "text-rose-500"}">${compShareDiff >= 0 ? "+" : ""}${compShareDiff}%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.openBeforeAfterLightbox = function (visitId) {
+      const v = state.visits.find(x => x.id === visitId);
+      if (!v) return;
+      document.getElementById("lbTitle").textContent = v.clientName;
+      document.getElementById("lbSubtitle").textContent = v.date;
+      document.getElementById("lbAntesImg").src = v.antesPhotoId ? (state.photoCache[v.antesPhotoId] || "") : "";
+      document.getElementById("lbDespuesImg").src = v.despuesPhotoId ? (state.photoCache[v.despuesPhotoId] || "") : "";
+      document.getElementById("lightboxModal").classList.remove("hidden");
+    };
+
+    // =========================================================================
+    // 9. SMART SUGGESTIONS ENGINE (ADAPTIVE ROTATION LEARNING)
+    // =========================================================================
+    function prepareSugeridosTab() {
+      const sel = document.getElementById("sugeridosStoreSelect");
+      if (state.clients.length === 0) {
+        sel.innerHTML = `<option value="">Sin clientes</option>`;
+        document.getElementById("smartInsightsContainer").innerHTML = "";
+        document.getElementById("suggestedOrderCard").innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Agrega clientes y registra visitas para generar sugeridos.</p>`;
+        document.getElementById("storeSellInHistoryCard").innerHTML = "";
+        return;
+      }
+      const prev = sel.value;
+      sel.innerHTML = state.clients.map(c => `<option value="${c.id}">${c.name} (${c.chain})</option>`).join("");
+      if (prev && state.clients.some(c => c.id === prev)) sel.value = prev;
+      renderSugeridosTab();
+    }
+
+    function classifyInventoryHealth(daysLeft, hasLearning) {
+      if (!hasLearning) return { label: "Aprendiendo", badge: "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300" };
+      if (daysLeft <= 5) return { label: "Inventario Bajo", badge: "bg-rose-500/15 text-rose-500" };
+      if (daysLeft <= 18) return { label: "Inventario Óptimo", badge: "bg-emerald-500/15 text-emerald-500" };
+      return { label: "Inventario Alto", badge: "bg-sky-500/15 text-sky-500" };
+    }
+
+    function buildClientSmartAnalytics(clientId) {
+      const client = state.clients.find(c => c.id === clientId);
+      const storeVisits = state.visits.filter(v => v.clientId === clientId).sort((a, b) => a.date.localeCompare(b.date));
+      const storeSellIns = state.sellInDeliveries.filter(d => d.clientId === clientId).sort((a, b) => a.date.localeCompare(b.date));
+      const insights = [];
+      const orderSuggestions = [];
+
+      if (!client) return { insights, orderSuggestions, storeSellIns, rhythmSummary: null };
+
+      if (storeVisits.length === 0) {
+        insights.push({ icon: "📍", text: "Registra la primera auditoría de depósito para activar el aprendizaje." });
+        return { insights, orderSuggestions, storeSellIns, rhythmSummary: null };
+      }
+
+      const latest = storeVisits[storeVisits.length - 1];
+      const latestOwn = (latest.items || []).filter(i => i.isOwn);
+      let rhythmSummary = null;
+
+      if (storeVisits.length >= 2) {
+        const prev = storeVisits[storeVisits.length - 2];
+        const daysLastInterval = Math.max(1, Math.round((new Date(latest.date) - new Date(prev.date)) / 86400000));
+        const intervalSellInKg = storeSellIns
+          .filter(d => d.date > prev.date && d.date <= latest.date)
+          .reduce((a, b) => a + b.totalKilos, 0);
+        const intervalAuditRestockKg = latestOwn
+          .reduce((a, b) => a + ((b.grams * b.factor * (b.restockBultos || 0)) / 1000), 0);
+        const lastIntervalSoldKg = Math.max(0, prev.ownKg + intervalSellInKg + intervalAuditRestockKg - latest.ownKg);
+
+        // Multi-visit adaptive learning across entire history
+        let totalHistDays = 0, totalHistSoldKg = 0;
+        for (let i = 0; i < storeVisits.length - 1; i++) {
+          const vA = storeVisits[i], vB = storeVisits[i + 1];
+          const dSpan = Math.max(1, Math.round((new Date(vB.date) - new Date(vA.date)) / 86400000));
+          const sInKg = storeSellIns.filter(d => d.date > vA.date && d.date <= vB.date).reduce((a, b) => a + b.totalKilos, 0);
+          const aRestockKg = (vB.items || []).filter(x => x.isOwn).reduce((a, b) => a + ((b.grams * b.factor * (b.restockBultos || 0)) / 1000), 0);
+          totalHistDays += dSpan;
+          totalHistSoldKg += Math.max(0, vA.ownKg + sInKg + aRestockKg - vB.ownKg);
+        }
+
+        const learnedDailyKg = totalHistDays > 0 ? (totalHistSoldKg / totalHistDays) : 0;
+        const storeDaysLeft = learnedDailyKg > 0 ? Math.round(latest.ownKg / learnedDailyKg) : 99;
+        const health = classifyInventoryHealth(storeDaysLeft, learnedDailyKg > 0);
+
+        rhythmSummary = {
+          periodLabel: formatPeriodLabel(daysLastInterval),
+          daysBetween: daysLastInterval,
+          lastIntervalSoldKg: Number(lastIntervalSoldKg.toFixed(1)),
+          weeklyKg: Number((learnedDailyKg * 7).toFixed(1)),
+          monthlyKg: Number((learnedDailyKg * 30).toFixed(1)),
+          storeDaysLeft: learnedDailyKg > 0 ? storeDaysLeft : null,
+          health
+        };
+      }
+
+      if (latest.sharePct < 30 && latest.compKg > 0) {
+        insights.push({ icon: "📐", text: `Share en ${latest.sharePct}%: negocia ampliar caras en el anaquel.` });
+      }
+      if (latest.risk && latest.risk.includes("Alto")) {
+        insights.push({ icon: "🚨", text: `Riesgo de quiebre activo: priorizar despacho urgente.` });
+      }
+
+      const codesSeen = new Set();
+      storeVisits.forEach(v => (v.items || []).filter(i => i.isOwn).forEach(i => codesSeen.add(i.code)));
+
+      codesSeen.forEach(code => {
+        const prod = OFFICIAL_PRODUCTS.find(p => p.code === code) || { code, brand: "Botalón", gramLabel: "", grams: 200, factor: 15 };
+        const latestLine = latestOwn.find(i => i.code === code);
+        const currentStockBlt = latestLine ? (latestLine.depBultos ?? latestLine.totalBultos ?? 0) : 0;
+
+        let totalDays = 0, totalSoldBlt = 0;
+        for (let i = 0; i < storeVisits.length - 1; i++) {
+          const vA = storeVisits[i], vB = storeVisits[i + 1];
+          const days = Math.max(1, Math.round((new Date(vB.date) - new Date(vA.date)) / 86400000));
+          const lineA = (vA.items || []).find(x => x.isOwn && x.code === code);
+          const lineB = (vB.items || []).find(x => x.isOwn && x.code === code);
+          const stockA = lineA ? (lineA.depBultos ?? lineA.totalBultos ?? 0) : 0;
+          const stockB = lineB ? (lineB.depBultos ?? lineB.totalBultos ?? 0) : 0;
+          const auditRestock = lineB ? (lineB.restockBultos || 0) : 0;
+          const sellInRestock = storeSellIns.filter(d => d.date > vA.date && d.date <= vB.date)
+            .reduce((sum, d) => sum + ((d.items || []).find(it => it.code === code)?.bultos || 0), 0);
+
+          const sold = Math.max(0, stockA + auditRestock + sellInRestock - stockB);
+          totalDays += days; totalSoldBlt += sold;
+        }
+
+        const hasLearning = totalDays > 0 && totalSoldBlt > 0;
+        const dailyRateBlt = hasLearning ? (totalSoldBlt / totalDays) : 0.4;
+        const daysLeft = dailyRateBlt > 0 ? Math.round(currentStockBlt / dailyRateBlt) : 30;
+        const statusInfo = classifyInventoryHealth(daysLeft, hasLearning);
+        const suggestedOrderBlt = Math.max(0, Math.ceil(dailyRateBlt * 14 + 2 - currentStockBlt));
+        const suggestedKg = Number(((prod.grams * prod.factor * suggestedOrderBlt) / 1000).toFixed(1));
+
+        orderSuggestions.push({
+          code: prod.code, brand: prod.brand, gramLabel: prod.gramLabel,
+          currentStockBlt, dailyRateBlt: Number(dailyRateBlt.toFixed(2)),
+          daysLeft, suggestedOrderBlt, suggestedKg, statusInfo
+        });
+      });
+
+      if (insights.length === 0) insights.push({ icon: "✨", text: "Rotación saludable. Mantener exhibición limpia y FIFO." });
+      return { insights, orderSuggestions, storeSellIns, rhythmSummary };
+    }
+
+    function renderSugeridosTab() {
+      const clientId = document.getElementById("sugeridosStoreSelect").value;
+      const client = state.clients.find(c => c.id === clientId);
+      const { insights, orderSuggestions, storeSellIns, rhythmSummary } = buildClientSmartAnalytics(clientId);
+
+      // Rhythm & Learned Inventory Health Card
+      let rhythmHtml = "";
+      if (rhythmSummary) {
+        rhythmHtml = `
+          <div class="bg-white dark:bg-obsidian-800 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Ritmo Aprendido • ${rhythmSummary.periodLabel}</span>
+              <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${rhythmSummary.health.badge}">
+                ${rhythmSummary.health.label}${rhythmSummary.storeDaysLeft !== null ? ` (${rhythmSummary.storeDaysLeft}d)` : ""}
+              </span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-obsidian-900">
+                <span class="block text-[10px] text-slate-400">${rhythmSummary.periodLabel}</span>
+                <strong class="text-sm font-extrabold text-amberbrand-500">${rhythmSummary.lastIntervalSoldKg} kg</strong>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-obsidian-900">
+                <span class="block text-[10px] text-slate-400">Est. Semanal</span>
+                <strong class="text-sm font-extrabold">${rhythmSummary.weeklyKg} kg</strong>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-obsidian-900">
+                <span class="block text-[10px] text-slate-400">Est. Mensual</span>
+                <strong class="text-sm font-extrabold">${rhythmSummary.monthlyKg} kg</strong>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById("smartInsightsContainer").innerHTML = rhythmHtml + insights.map(ins => `
+        <div class="bg-white dark:bg-obsidian-800 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center gap-3 text-xs font-semibold">
+          <span class="text-lg">${ins.icon}</span>
+          <span>${ins.text}</span>
+        </div>
+      `).join("");
+
+      const orderCard = document.getElementById("suggestedOrderCard");
+      if (orderSuggestions.length === 0) {
+        orderCard.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Sin datos de códigos propios aún.</p>`;
+      } else {
+        orderCard.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold">Pedido Sugerido (14 días)</h3>
+            <button type="button" onclick="copySuggestedOrderWhatsApp()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">
+              📲 Copiar WA
+            </button>
+          </div>
+          <div class="space-y-2">
+            ${orderSuggestions.map(s => `
+              <div class="flex items-center justify-between bg-slate-50 dark:bg-obsidian-900 p-3 rounded-2xl text-xs">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <strong>${s.code}</strong>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${s.statusInfo.badge}">${s.statusInfo.label}</span>
+                  </div>
+                  <span class="text-[11px] text-slate-400 block mt-0.5">Depósito: ${s.currentStockBlt} blt • Alcance: ~${s.daysLeft} días</span>
+                </div>
+                <div class="text-right">
+                  <strong class="text-sm font-extrabold text-amberbrand-500">+${s.suggestedOrderBlt} blt</strong>
+                  <span class="block text-[10px] text-slate-400">${s.suggestedKg} kg</span>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      const sellInCard = document.getElementById("storeSellInHistoryCard");
+      if (storeSellIns.length === 0) {
+        sellInCard.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">Sin pedidos Sell-In cargados en esta tienda.</p>`;
+      } else {
+        sellInCard.innerHTML = `
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">🚚 Últimos Pedidos Entregados</h3>
+          <div class="space-y-2">
+            ${[...storeSellIns].reverse().slice(0, 4).map(d => `
+              <div class="bg-slate-50 dark:bg-obsidian-900 p-3 rounded-2xl text-xs">
+                <div class="flex justify-between font-bold">
+                  <span>${d.date}</span>
+                  <span class="text-sky-500">${d.totalBultos} blt (${d.totalKilos} kg)</span>
+                </div>
+                <span class="text-[11px] text-slate-400 block mt-0.5">${d.items.map(i => `${i.code}:${i.bultos}`).join(" • ")}</span>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+    }
+
+    window.copySuggestedOrderWhatsApp = function () {
+      const clientId = document.getElementById("sugeridosStoreSelect").value;
+      const client = state.clients.find(c => c.id === clientId);
+      const { orderSuggestions } = buildClientSmartAnalytics(clientId);
+      const active = orderSuggestions.filter(s => s.suggestedOrderBlt > 0);
+      const lines = [
+        `💡 *SUGERIDO DE PEDIDO*`,
+        `🏪 *Cliente:* ${client ? client.name : "PDV"}`,
+        ``,
+        ...(active.length > 0 ? active.map(s => `• *${s.code}* = ${s.suggestedOrderBlt} blt (Quedan ~${s.daysLeft}d)`) : [`• Stock cubierto para 14 días.`])
+      ];
+      copyTextSafe(lines.join("\n"));
+      showToast("Sugerido copiado", "📲");
+    };
+
+    // =========================================================================
+    // 10. FIFO ALERTS, 6-SHEET EXCEL & JSON BACKUP
+    // =========================================================================
+    function collectFifoAlerts() {
+      const alerts = [];
+      const today = new Date();
+      state.visits.forEach(v => {
+        (v.items || []).filter(i => i.isOwn && i.fifoDate).forEach(it => {
+          const daysLeft = Math.ceil((new Date(it.fifoDate) - today) / 86400000);
+          alerts.push({ clientName: v.clientName, code: it.code, brand: it.brand, fifoDate: it.fifoDate, daysLeft });
+        });
+      });
+      return alerts.sort((a, b) => a.daysLeft - b.daysLeft);
+    }
+
+    function updateFifoBadge() {
+      const urgent = collectFifoAlerts().filter(a => a.daysLeft <= 45).length;
+      const badge = document.getElementById("navFifoBadge");
+      if (urgent > 0) { badge.textContent = urgent; badge.classList.remove("hidden"); }
+      else badge.classList.add("hidden");
+    }
+
+    function renderExportTab() {
+      renderWeeklySummaryCard();
+      const alerts = collectFifoAlerts();
+      document.getElementById("expClientsKpi").textContent = state.clients.length;
+      document.getElementById("expVisitsKpi").textContent = state.visits.length;
+      document.getElementById("expFifoKpi").textContent = alerts.length;
+
+      const list = document.getElementById("exportFifoAlertsList");
+      if (alerts.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-400">Sin vencimientos próximos.</p>`;
+      } else {
+        list.innerHTML = alerts.slice(0, 6).map(a => `
+          <div class="flex items-center justify-between bg-slate-50 dark:bg-obsidian-900 p-3 rounded-2xl text-xs">
+            <span><strong>${a.clientName}</strong> • ${a.code}</span>
+            <span class="font-extrabold ${a.daysLeft <= 30 ? "text-rose-500" : "text-amberbrand-500"}">${a.fifoDate} (${a.daysLeft}d)</span>
+          </div>
+        `).join("");
+      }
+    }
+
+    function getWeekRangeISO(weeksAgo = 0) {
+      const now = new Date();
+      const dayOfWeek = now.getDay(); // 0=Dom, 1=Lun...
+      const diffToMonday = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek) - (weeksAgo * 7);
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+      const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+      const toISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      return { startISO: toISO(monday), endISO: toISO(sunday) };
+    }
+
+    function getMonthRangeISO(monthsAgo = 0) {
+      const now = new Date();
+      const firstDay = new Date(now.getFullYear(), now.getMonth() - monthsAgo, 1);
+      const lastDay = new Date(now.getFullYear(), now.getMonth() - monthsAgo + 1, 0);
+      const toISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+      return {
+        startISO: toISO(firstDay),
+        endISO: toISO(lastDay),
+        label: `${monthNames[firstDay.getMonth()]} ${firstDay.getFullYear()}`
+      };
+    }
+
+    window.setSummaryPeriodMode = function (mode) {
+      state.summaryPeriodMode = mode;
+      const isWeek = mode === "WEEK";
+      document.getElementById("periodModeWeekBtn").className = isWeek
+        ? "px-3 py-1.5 rounded-xl bg-amberbrand-600 text-white transition"
+        : "px-3 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 transition";
+      document.getElementById("periodModeMonthBtn").className = !isWeek
+        ? "px-3 py-1.5 rounded-xl bg-amberbrand-600 text-white transition"
+        : "px-3 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 transition";
+      renderWeeklySummaryCard();
+    };
+
+    function getVisitMovedStats(v) {
+      if (typeof v.ownMovedBultos === "number") {
+        return { bultos: v.ownMovedBultos, kilos: v.ownMovedKg || 0 };
+      }
+      let bultos = 0, kilos = 0;
+      (v.items || []).filter(i => i.isOwn).forEach(it => {
+        const b = it.movedBultos || 0;
+        bultos += b;
+        kilos += ((it.grams || 200) * (it.factor || 15) * b) / 1000;
+      });
+      return { bultos, kilos: Number(kilos.toFixed(2)) };
+    }
+
+    function computePeriodDigest(offset = 0, mode = "WEEK") {
+      const range = mode === "MONTH" ? getMonthRangeISO(offset) : getWeekRangeISO(offset);
+      const prevRange = mode === "MONTH" ? getMonthRangeISO(offset + 1) : getWeekRangeISO(offset + 1);
+      const { startISO, endISO } = range;
+
+      const periodVisits = state.visits
+        .filter(v => v.date >= startISO && v.date <= endISO)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const prevVisits = state.visits
+        .filter(v => v.date >= prevRange.startISO && v.date <= prevRange.endISO);
+
+      const uniqueClientIds = new Set(periodVisits.map(v => v.clientId));
+      let gainedFaces = 0, lostFaces = 0;
+      let totalMovedBultos = 0, totalMovedKg = 0;
+      const clientMap = {};
+      const visitRows = [];
+
+      periodVisits.forEach(v => {
+        const mov = getVisitMovedStats(v);
+        totalMovedBultos += mov.bultos;
+        totalMovedKg += mov.kilos;
+
+        if (!clientMap[v.clientId]) {
+          clientMap[v.clientId] = { clientName: v.clientName, chain: v.chain, visitsCount: 0, movedBultos: 0, movedKg: 0 };
+        }
+        clientMap[v.clientId].visitsCount += 1;
+        clientMap[v.clientId].movedBultos += mov.bultos;
+        clientMap[v.clientId].movedKg = Number((clientMap[v.clientId].movedKg + mov.kilos).toFixed(1));
+
+        const storeHistory = state.visits
+          .filter(x => x.clientId === v.clientId)
+          .sort((a, b) => a.date.localeCompare(b.date));
+        const idx = storeHistory.findIndex(x => x.id === v.id);
+        const sCurr = computeVisitShelfBreakdown(v.items || [], v.totalShelfFaces || 0);
+        let facesDelta = 0, shareDelta = 0, hasPrev = false;
+
+        if (idx > 0) {
+          hasPrev = true;
+          const prevV = storeHistory[idx - 1];
+          const sPrev = computeVisitShelfBreakdown(prevV.items || [], prevV.totalShelfFaces || 0);
+          facesDelta = sCurr.ownFaces - sPrev.ownFaces;
+          shareDelta = Number((sCurr.sharePct - sPrev.sharePct).toFixed(1));
+          if (facesDelta > 0) gainedFaces += facesDelta;
+          else if (facesDelta < 0) lostFaces += Math.abs(facesDelta);
+        }
+
+        visitRows.push({
+          visitId: v.id,
+          date: v.date,
+          clientName: v.clientName,
+          movedBultos: mov.bultos,
+          movedKg: mov.kilos,
+          sharePct: sCurr.sharePct,
+          hasPrev,
+          facesDelta,
+          shareDelta,
+          logros: v.logros
+        });
+      });
+
+      let prevMovedBultos = 0, prevMovedKg = 0;
+      prevVisits.forEach(v => {
+        const m = getVisitMovedStats(v);
+        prevMovedBultos += m.bultos;
+        prevMovedKg += m.kilos;
+      });
+
+      const growthPct = prevMovedBultos > 0
+        ? Number((((totalMovedBultos - prevMovedBultos) / prevMovedBultos) * 100).toFixed(1))
+        : null;
+
+      const byClientRanking = Object.values(clientMap).sort((a, b) => b.movedBultos - a.movedBultos);
+
+      return {
+        mode,
+        periodTitle: mode === "MONTH" ? range.label : `${startISO.slice(5)} al ${endISO.slice(5)}`,
+        startISO,
+        endISO,
+        totalVisits: periodVisits.length,
+        uniqueClientsCount: uniqueClientIds.size,
+        totalMovedBultos,
+        totalMovedKg: Number(totalMovedKg.toFixed(1)),
+        prevMovedBultos,
+        growthPct,
+        gainedFaces,
+        lostFaces,
+        netFaces: gainedFaces - lostFaces,
+        byClientRanking,
+        visitRows
+      };
+    }
+
+    window.renderWeeklySummaryCard = function () {
+      const offset = parseInt(document.getElementById("weeklySummarySelect")?.value || "0", 10);
+      const digest = computePeriodDigest(offset, state.summaryPeriodMode);
+      const card = document.getElementById("weeklySummaryCard");
+      if (!card) return;
+
+      const periodBadgeName = digest.mode === "MONTH" ? "RESUMEN MENSUAL KAM" : "RESUMEN SEMANAL KAM";
+
+      if (digest.totalVisits === 0) {
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amberbrand-500">📊 ${periodBadgeName}</span>
+            <span class="text-[11px] font-semibold text-slate-400">${digest.periodTitle}</span>
+          </div>
+          <p class="text-xs text-slate-400 text-center py-4">Sin visitas registradas en este período.</p>
+        `;
+        return;
+      }
+
+      let growthBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500">Sin base previa</span>`;
+      if (digest.growthPct !== null) {
+        if (digest.growthPct > 0) {
+          growthBadge = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500">📈 +${digest.growthPct}% vs anterior</span>`;
+        } else if (digest.growthPct < 0) {
+          growthBadge = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-500">📉 ${digest.growthPct}% vs anterior</span>`;
+        } else {
+          growthBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500">⚖️ 0% igual</span>`;
+        }
+      }
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amberbrand-500 block">📊 ${periodBadgeName}</span>
+            <span class="text-[11px] text-slate-400">${digest.periodTitle}</span>
+          </div>
+          <button type="button" onclick="copyWeeklySummaryWhatsApp()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold active:scale-95 transition">
+            📲 Copiar WA
+          </button>
+        </div>
+
+        <!-- Mobilization Hero Strip -->
+        <div class="bg-sky-500/10 border border-sky-500/20 p-3.5 rounded-2xl flex items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400 block">💪 Total Movilizado</span>
+            <div class="flex items-baseline gap-2 mt-0.5">
+              <strong class="text-xl font-extrabold text-sky-600 dark:text-sky-300">${digest.totalMovedBultos} blt</strong>
+              <span class="text-xs font-bold text-slate-400">(${digest.totalMovedKg} kg)</span>
+            </div>
+          </div>
+          <div class="text-right space-y-1">
+            ${growthBadge}
+            ${digest.prevMovedBultos > 0 ? `<span class="block text-[10px] text-slate-400">Anterior: ${digest.prevMovedBultos} blt</span>` : ""}
+          </div>
+        </div>
+
+        <!-- Coverage & Shelf Delta -->
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-obsidian-900">
+            <span class="block text-[10px] text-slate-400">Visitados</span>
+            <strong class="text-sm font-extrabold">${digest.uniqueClientsCount} PDV</strong>
+            <span class="block text-[9px] text-slate-400">${digest.totalVisits} visitas</span>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-emerald-500/10">
+            <span class="block text-[10px] text-emerald-600 dark:text-emerald-400">Caras Ganadas</span>
+            <strong class="text-sm font-extrabold text-emerald-500">+${digest.gainedFaces}</strong>
+            <span class="block text-[9px] text-slate-400">en lineal</span>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-rose-500/10">
+            <span class="block text-[10px] text-rose-500">Caras Perdidas</span>
+            <strong class="text-sm font-extrabold text-rose-500">-${digest.lostFaces}</strong>
+            <span class="block text-[9px] text-slate-400">Neto: ${digest.netFaces >= 0 ? "+" : ""}${digest.netFaces}</span>
+          </div>
+        </div>
+
+        <!-- Mobilization by Client -->
+        <div class="space-y-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block">Movilizado por Cliente</span>
+          <div class="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
+            ${digest.byClientRanking.map(c => `
+              <div class="flex items-center justify-between bg-slate-50 dark:bg-obsidian-900 px-3 py-2.5 rounded-2xl text-xs">
+                <div class="min-w-0">
+                  <strong class="block truncate">${c.clientName}</strong>
+                  <span class="text-[10px] text-slate-400">${c.visitsCount} ${c.visitsCount === 1 ? "visita" : "visitas"}</span>
+                </div>
+                <div class="text-right shrink-0">
+                  <strong class="text-sky-500 font-extrabold">${c.movedBultos} blt</strong>
+                  <span class="block text-[10px] text-slate-400">${c.movedKg} kg</span>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <!-- Visit Log Achievements -->
+        <details class="group">
+          <summary class="text-[11px] font-extrabold text-slate-400 cursor-pointer flex items-center justify-between pt-1">
+            <span>Ver detalle de logros por visita (${digest.visitRows.length})</span>
+            <span class="group-open:rotate-180 transition-transform">▾</span>
+          </summary>
+          <div class="space-y-2 mt-2 max-h-52 overflow-y-auto pr-0.5">
+            ${digest.visitRows.map(item => `
+              <div class="bg-slate-50 dark:bg-obsidian-900 p-2.5 rounded-2xl text-xs space-y-0.5">
+                <div class="flex items-center justify-between gap-2">
+                  <strong class="truncate">${item.clientName} (${item.date.slice(5)})</strong>
+                  <span class="text-[10px] font-bold text-sky-500">${item.movedBultos} blt mov.</span>
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-300">✅ ${item.logros}</p>
+              </div>
+            `).join("")}
+          </div>
+        </details>
+      `;
+    };
+
+    window.copyWeeklySummaryWhatsApp = function () {
+      const offset = parseInt(document.getElementById("weeklySummarySelect")?.value || "0", 10);
+      const d = computePeriodDigest(offset, state.summaryPeriodMode);
+      const title = d.mode === "MONTH" ? "RESUMEN MENSUAL DE GESTIÓN KAM" : "RESUMEN SEMANAL DE GESTIÓN KAM";
+      const growthTxt = d.growthPct !== null ? ` (${d.growthPct >= 0 ? "+" : ""}${d.growthPct}% vs anterior)` : "";
+      const lines = [
+        `📊 *${title}*`,
+        `📅 *Período:* ${d.periodTitle}`,
+        `💪 *Movilizado al anaquel:* ${d.totalMovedBultos} bultos (${d.totalMovedKg} kg)${growthTxt}`,
+        `🏪 *Cobertura:* ${d.uniqueClientsCount} clientes (${d.totalVisits} visitas)`,
+        `📐 *Balance Anaquel:* +${d.gainedFaces} ganadas / -${d.lostFaces} perdidas (Neto: ${d.netFaces >= 0 ? "+" : ""}${d.netFaces})`,
+        ``,
+        `📦 *Movilizado por Cliente:*`
+      ];
+      d.byClientRanking.forEach(c => {
+        lines.push(`• *${c.clientName}:* ${c.movedBultos} blt (${c.movedKg} kg)`);
+      });
+      copyTextSafe(lines.join("\n"));
+      showToast("Resumen copiado", "📲");
+    };
+
+    window.exportSixSheetExcel = function () {
+      if (typeof XLSX === "undefined") { showToast("Librería Excel no disponible", "⚠️"); return; }
+      const wb = XLSX.utils.book_new();
+
+      const totalMovedBltAll = state.visits.reduce((a, v) => a + getVisitMovedStats(v).bultos, 0);
+      const totalMovedKgAll = Number(state.visits.reduce((a, v) => a + getVisitMovedStats(v).kilos, 0).toFixed(1));
+
+      // 1. Resumen Ejecutivo
+      const resRows = [
+        ["REPORTE EJECUTIVO DE GESTIÓN KAM Y TRADE MARKETING"],
+        ["Fecha Generación", getTodayISO()],
+        [],
+        ["Indicador", "Valor"],
+        ["Total Clientes en Cartera", state.clients.length],
+        ["Clientes Cartera Directa Botalón", state.clients.filter(c => (c.portfolio || "Botalón") === "Botalón").length],
+        ["Clientes de Terceros", state.clients.filter(c => c.portfolio === "Terceros").length],
+        ["Total Auditorías Realizadas", state.visits.length],
+        ["Total Bultos Movilizados (Histórico)", totalMovedBltAll],
+        ["Total Kilos Movilizados (Histórico)", totalMovedKgAll],
+        ["Total Pedidos Sell-In Registrados", state.sellInDeliveries.length]
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(resRows), "Resumen_Ejecutivo_KAM");
+
+      // 2. Cartera Clientes GPS
+      const cliRows = [["ID", "Cliente", "Origen Cartera", "Cadena", "Tipo Negocio", "Zona", "Segmento ABC", "Exhibiciones", "Latitud", "Longitud", "Google Maps"]];
+      state.clients.forEach(c => {
+        const maps = (c.lat && c.lng) ? `https://www.google.com/maps?q=${c.lat},${c.lng}` : "";
+        cliRows.push([
+          c.id, c.name, c.portfolio || "Botalón", c.chain, c.type, c.zone || "", c.segment,
+          (c.displays || []).map(d => d.type).join(", "), c.lat || "", c.lng || "", maps
+        ]);
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cliRows), "Cartera_Clientes_GPS");
+
+      // 3. Directorio Contactos
+      const ctRows = [["Cliente", "Cadena", "Nombre Contacto", "Rol", "Teléfono", "Nota"]];
+      state.clients.forEach(c => {
+        (c.contacts || []).forEach(ct => ctRows.push([c.name, c.chain, ct.name, ct.role, ct.phone, ct.note || ""]));
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ctRows), "Directorio_Contactos_PDV");
+
+      // 4. Inventario y Movilización por Visita
+      const invRows = [["Fecha", "Cliente", "Cadena", "Tipo", "Código / Marca", "Presentación", "Bultos Depósito", "Kilos Depósito", "Bultos Movilizados", "Kilos Movilizados", "Caras", "Share %", "Precio ($)", "FIFO", "Logros"]];
+      state.visits.forEach(v => {
+        (v.items || []).forEach(it => {
+          invRows.push([
+            v.date, v.clientName, v.chain, it.isOwn ? "Propio" : "Competencia",
+            it.isOwn ? it.code : it.brand, it.gramLabel,
+            it.depBultos ?? it.totalBultos ?? 0, it.kilos,
+            it.movedBultos || 0, it.movedKilos || 0,
+            it.faces, v.sharePct, it.price || 0, it.fifoDate || "", v.logros
+          ]);
+        });
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(invRows), "Inventario_y_Movilizacion");
+
+      // 5. Pedidos Sell-In
+      const sellRows = [["Fecha", "Cliente", "Cadena", "Estado", "Código", "Bultos", "Kilos", "Nota"]];
+      state.sellInDeliveries.forEach(d => {
+        (d.items || []).forEach(it => sellRows.push([d.date, d.clientName, d.chain, d.status, it.code, it.bultos, it.kilos, d.note || ""]));
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sellRows), "Pedidos_Entregados_SellIn");
+
+      // 6. Sugeridos y Alertas FIFO
+      const sugRows = [["Cliente", "Código", "Stock Depósito (Blt)", "Alcance Est. (Días)", "Pedido Sugerido 14d (Blt)", "Pedido Sugerido (Kg)", "Estado"]];
+      state.clients.forEach(c => {
+        const { orderSuggestions } = buildClientSmartAnalytics(c.id);
+        orderSuggestions.forEach(s => {
+          sugRows.push([c.name, s.code, s.currentStockBlt, s.daysLeft, s.suggestedOrderBlt, s.suggestedKg, s.statusInfo.label]);
+        });
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sugRows), "Sugeridos_KAM");
+
+      XLSX.writeFile(wb, `Reporte_KAM_Margarita_${getTodayISO()}.xlsx`);
+      showToast("Excel descargado", "📥");
+    };
+
+    window.exportFullJsonBackup = function () {
+      const payload = { version: "6.0", exportedAt: new Date().toISOString(), clients: state.clients, visits: state.visits, sellInDeliveries: state.sellInDeliveries, photos: state.photoCache };
+      const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `Respaldo_KAM_${getTodayISO()}.json`; a.click();
+      URL.revokeObjectURL(url);
+      showToast("Respaldo guardado", "📤");
+    };
+
+    async function handleImportJsonBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed.clients)) state.clients = parsed.clients;
+          if (Array.isArray(parsed.visits)) state.visits = parsed.visits;
+          if (Array.isArray(parsed.sellInDeliveries)) state.sellInDeliveries = parsed.sellInDeliveries;
+          if (parsed.photos && typeof parsed.photos === "object") {
+            for (const [k, v] of Object.entries(parsed.photos)) {
+              await savePhotoToDB(k, v);
+              state.photoCache[k] = v;
+            }
+          }
+          saveClients(); saveVisits(); saveSellIn();
+          updateFifoBadge(); renderClientsList(); renderExportTab();
+          showToast("Respaldo restaurado", "📥");
+        } catch (err) {
+          showToast("Archivo inválido", "⚠️");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 11. BOOTSTRAP
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", async () => {
+      initTheme();
+      await initIndexedDB();
+      state.photoCache = await getAllPhotosFromDB();
+      loadState();
+      loadAuditDraft();
+
+      document.getElementById("auditDateInput").value = getTodayISO();
+      renderOfficialCodesGrid();
+
+      document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+      document.getElementById("clientSearchInput").addEventListener("input", (e) => {
+        state.clientSearch = e.target.value;
+        renderClientsList();
+      });
+
+      document.querySelectorAll(".cfilter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.clientFilter = btn.dataset.cfilter;
+          document.querySelectorAll(".cfilter-btn").forEach(b => {
+            const act = b.dataset.cfilter === state.clientFilter;
+            b.className = act
+              ? "cfilter-btn px-4 py-2 rounded-full text-xs font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shrink-0"
+              : "cfilter-btn px-4 py-2 rounded-full text-xs font-semibold bg-white dark:bg-obsidian-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 shrink-0";
+          });
+          renderClientsList();
+        });
+      });
+
+      document.getElementById("cliLatInput").addEventListener("input", updateMapsPreviewLink);
+      document.getElementById("cliLngInput").addEventListener("input", updateMapsPreviewLink);
+
+      const handleFacadeFile = async (e) => {
+        const comp = await compressPhoto(e.target.files[0]);
+        if (comp) setClientFacadePreview(comp);
+        e.target.value = "";
+      };
+      document.getElementById("cliFacadeCameraInput").addEventListener("change", handleFacadeFile);
+      document.getElementById("cliFacadeGalleryInput").addEventListener("change", handleFacadeFile);
+
+      const handleNewDispFile = async (e) => {
+        const comp = await compressPhoto(e.target.files[0]);
+        if (comp) setNewDisplayPreview(comp);
+        e.target.value = "";
+      };
+      document.getElementById("newDispCameraInput").addEventListener("change", handleNewDispFile);
+      document.getElementById("newDispGalleryInput").addEventListener("change", handleNewDispFile);
+
+      document.getElementById("auditStoreSelect").addEventListener("change", () => { refreshAuditClientContext(); saveAuditDraft(); });
+      document.getElementById("auditDateInput").addEventListener("change", () => { updateWhatsAppPreview(); saveAuditDraft(); });
+      document.getElementById("auditCountModeSelect").addEventListener("change", saveAuditDraft);
+
+      const handleAuditPhoto = (side) => async (e) => {
+        const comp = await compressPhoto(e.target.files[0]);
+        if (comp) setAuditPhotoPreview(side, comp);
+        e.target.value = "";
+      };
+      document.getElementById("auditCameraAntesInput").addEventListener("change", handleAuditPhoto("ANTES"));
+      document.getElementById("auditGalleryAntesInput").addEventListener("change", handleAuditPhoto("ANTES"));
+      document.getElementById("auditCameraDespuesInput").addEventListener("change", handleAuditPhoto("DESPUES"));
+      document.getElementById("auditGalleryDespuesInput").addEventListener("change", handleAuditPhoto("DESPUES"));
+
+      document.getElementById("fullAuditForm").addEventListener("submit", handleSaveVisitAudit);
+
+      document.getElementById("rivalryStoreSelect").addEventListener("change", renderRivalryTab);
+      document.getElementById("rivalryDate1Select").addEventListener("change", () => {
+        const sv = state.visits.filter(v => v.clientId === document.getElementById("rivalryStoreSelect").value).sort((a, b) => a.date.localeCompare(b.date));
+        if (sv.length >= 2) computeRivalryDelta(sv);
+      });
+      document.getElementById("rivalryDate2Select").addEventListener("change", () => {
+        const sv = state.visits.filter(v => v.clientId === document.getElementById("rivalryStoreSelect").value).sort((a, b) => a.date.localeCompare(b.date));
+        if (sv.length >= 2) computeRivalryDelta(sv);
+      });
+
+      document.getElementById("sugeridosStoreSelect").addEventListener("change", renderSugeridosTab);
+      document.getElementById("importJsonFileInput").addEventListener("change", handleImportJsonBackup);
+
+      updateFifoBadge();
+      renderClientsList();
+      renderVisitSkuList();
+    });
+  </script>
+</body>
+</html>
